@@ -300,41 +300,48 @@ async function getPerformanceData() {
   
   const latestIndex = indexHistory[indexHistory.length - 1];
   const latestBenchmark = benchmarkHistory[benchmarkHistory.length - 1];
+  const firstIndex = indexHistory[0];
+  const firstBenchmark = benchmarkHistory[0];
   
   // Calculate returns for all indices
   const periods = ['1M', '3M', '6M', '1Y', 'Since Inception'];
   const periodDays = { '1M': 30, '3M': 90, '6M': 180, '1Y': 365, 'Since Inception': null };
   
-  const calculateReturns = (history, valueKey, latestValue, latestDate) => {
+  const calculateReturns = (history, valueKey, latestValue, latestDate, firstValue) => {
     const returns = {};
     periods.forEach(period => {
       const days = periodDays[period];
-      let targetDate;
-      if (days === null) {
-        targetDate = INCEPTION_DATE;
+      
+      if (period === 'Since Inception') {
+        // Use the first available value for since inception
+        if (firstValue && latestValue) {
+          returns[period] = ((latestValue - firstValue) / firstValue) * 100;
+        } else {
+          returns[period] = null;
+        }
       } else {
         const d = new Date(latestDate);
         d.setDate(d.getDate() - days);
-        targetDate = d.toISOString().split('T')[0];
-      }
-      
-      const historical = history.filter(h => h.date <= targetDate).pop();
-      const historicalValue = historical ? (valueKey === 'indexValue' ? historical.indexValue : historical[valueKey]) : null;
-      
-      if (historicalValue) {
-        returns[period] = ((latestValue - historicalValue) / historicalValue) * 100;
-      } else {
-        returns[period] = null;
+        const targetDate = d.toISOString().split('T')[0];
+        
+        const historical = history.filter(h => h.date <= targetDate).pop();
+        const historicalValue = historical ? (valueKey === 'indexValue' ? historical.indexValue : historical[valueKey]) : null;
+        
+        if (historicalValue && latestValue) {
+          returns[period] = ((latestValue - historicalValue) / historicalValue) * 100;
+        } else {
+          returns[period] = null;
+        }
       }
     });
     return returns;
   };
   
-  const rgiReturns = calculateReturns(indexHistory, 'indexValue', latestIndex?.indexValue, latestIndex?.date);
-  const sp500Returns = calculateReturns(benchmarkHistory, 'sp500', latestBenchmark?.sp500, latestBenchmark?.date);
-  const nasdaqReturns = calculateReturns(benchmarkHistory, 'nasdaq', latestBenchmark?.nasdaq, latestBenchmark?.date);
-  const niftyReturns = calculateReturns(benchmarkHistory, 'nifty50', latestBenchmark?.nifty50, latestBenchmark?.date);
-  const midcapReturns = calculateReturns(benchmarkHistory, 'bseMidcap', latestBenchmark?.bseMidcap, latestBenchmark?.date);
+  const rgiReturns = calculateReturns(indexHistory, 'indexValue', latestIndex?.indexValue, latestIndex?.date, firstIndex?.indexValue);
+  const sp500Returns = calculateReturns(benchmarkHistory, 'sp500', latestBenchmark?.sp500, latestBenchmark?.date, firstBenchmark?.sp500);
+  const nasdaqReturns = calculateReturns(benchmarkHistory, 'nasdaq', latestBenchmark?.nasdaq, latestBenchmark?.date, firstBenchmark?.nasdaq);
+  const niftyReturns = calculateReturns(benchmarkHistory, 'nifty50', latestBenchmark?.nifty50, latestBenchmark?.date, firstBenchmark?.nifty50);
+  const midcapReturns = calculateReturns(benchmarkHistory, 'bseMidcap', latestBenchmark?.bseMidcap, latestBenchmark?.date, firstBenchmark?.bseMidcap);
   
   // Prepare chart data (combined series)
   const chartData = [];
