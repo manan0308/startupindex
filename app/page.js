@@ -355,7 +355,7 @@ function CompanyDrawer({ company, open, onClose }) {
 }
 
 // Valuation Comparison Card
-function ValuationCard({ title, ivi, bseMidcap, nifty50, unit, indexName }) {
+function ValuationCard({ title, ivi, sensex, nifty50, unit, indexName }) {
   return (
     <Card>
       <CardHeader>
@@ -370,8 +370,8 @@ function ValuationCard({ title, ivi, bseMidcap, nifty50, unit, indexName }) {
           </div>
           <Separator />
           <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">BSE Midcap</span>
-            <span className="text-lg font-semibold">{bseMidcap}</span>
+            <span className="text-sm text-muted-foreground">BSE Sensex</span>
+            <span className="text-lg font-semibold">{sensex}</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-sm text-muted-foreground">NIFTY 50</span>
