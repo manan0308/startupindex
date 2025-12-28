@@ -255,14 +255,26 @@ function CompanyDrawer({ company, open, onClose }) {
 
   useEffect(() => {
     if (company && open) {
+      let isCancelled = false;
       setLoading(true);
+      
       fetch(`/api/company/${company.id}`)
         .then(res => res.json())
         .then(data => {
-          setDetail(data);
-          setLoading(false);
+          if (!isCancelled) {
+            setDetail(data);
+            setLoading(false);
+          }
         })
-        .catch(() => setLoading(false));
+        .catch(() => {
+          if (!isCancelled) {
+            setLoading(false);
+          }
+        });
+      
+      return () => {
+        isCancelled = true;
+      };
     }
   }, [company, open]);
 
