@@ -1,4 +1,5 @@
 import { Inter } from 'next/font/google';
+import { ThemeProvider } from '@/components/theme-provider';
 import './globals.css';
 
 const inter = Inter({ 
@@ -8,15 +9,22 @@ const inter = Inter({
 });
 
 export const metadata = {
-  title: 'RGI Dashboard | Startups Gone Public India',
+  title: 'India Ventures Index | VC-Backed Public Companies',
   description: 'Live dashboard tracking VC-backed publicly traded Indian companies',
 };
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body className={`${inter.className} antialiased`}>
-        {children}
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   );
