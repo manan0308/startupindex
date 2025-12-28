@@ -372,31 +372,48 @@ export default function App() {
 
   // Fetch data based on active tab
   const fetchData = useCallback(async (tab) => {
+    setLoading(true);
     try {
-      if (tab === 'overview' && !overviewData) {
+      if (tab === 'overview') {
         const res = await fetch('/api/overview');
-        const data = await res.json();
-        setOverviewData(data);
-        setLastRefreshed(new Date());
-      } else if (tab === 'universe' && !universeData) {
+        if (res.ok) {
+          const data = await res.json();
+          if (data && !data.error) {
+            setOverviewData(data);
+            setLastRefreshed(new Date());
+          }
+        }
+      } else if (tab === 'universe') {
         const res = await fetch('/api/universe');
-        const data = await res.json();
-        setUniverseData(data);
-      } else if (tab === 'performance' && !performanceData) {
+        if (res.ok) {
+          const data = await res.json();
+          if (data && !data.error) {
+            setUniverseData(data);
+          }
+        }
+      } else if (tab === 'performance') {
         const res = await fetch('/api/performance');
-        const data = await res.json();
-        setPerformanceData(data);
-      } else if (tab === 'valuation' && !valuationData) {
+        if (res.ok) {
+          const data = await res.json();
+          if (data && !data.error) {
+            setPerformanceData(data);
+          }
+        }
+      } else if (tab === 'valuation') {
         const res = await fetch('/api/valuation');
-        const data = await res.json();
-        setValuationData(data);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && !data.error) {
+            setValuationData(data);
+          }
+        }
       }
     } catch (error) {
       console.error('Error fetching data:', error);
     } finally {
       setLoading(false);
     }
-  }, [overviewData, universeData, performanceData, valuationData]);
+  }, []);
 
   useEffect(() => {
     fetchData(activeTab);
