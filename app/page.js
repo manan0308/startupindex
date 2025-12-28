@@ -839,7 +839,7 @@ export default function App() {
                   title="EV/EBITDA"
                   unit="Median, Forward Year"
                   ivi={`${valuationData.metrics.ivi.evEbitda}x`}
-                  bseMidcap={`${valuationData.metrics.bseMidcap.evEbitda}x`}
+                  sensex={`${valuationData.metrics.sensex.evEbitda}x`}
                   nifty50={`${valuationData.metrics.nifty50.evEbitda}x`}
                   indexName={config.shortName}
                 />
@@ -847,7 +847,7 @@ export default function App() {
                   title="Revenue CAGR"
                   unit="Median, 3-Year"
                   ivi={`${valuationData.metrics.ivi.revenueCagr}%`}
-                  bseMidcap={`${valuationData.metrics.bseMidcap.revenueCagr}%`}
+                  sensex={`${valuationData.metrics.sensex.revenueCagr}%`}
                   nifty50={`${valuationData.metrics.nifty50.revenueCagr}%`}
                   indexName={config.shortName}
                 />
