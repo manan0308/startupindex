@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server';
 import { connectToDatabase } from '@/lib/db';
-import { COMPANIES, VERTICALS, BENCHMARKS, INDEX_CONFIG, VALUATION_METRICS, getLogoUrl } from '@/lib/companies-data';
-import { fetchQuote, fetchHistorical, fetchMultipleQuotes, calculateMarketCap } from '@/lib/market-data';
+import { COMPANIES, VERTICALS, BENCHMARKS, INDEX_CONFIG, VALUATION_METRICS, getLogoUrl, CURRENT_PRICES, generateHistoricalPrices, generateBenchmarkHistory } from '@/lib/companies-data';
 
 // CORS headers
 const corsHeaders = {
@@ -20,30 +19,25 @@ export async function GET(request, { params }) {
   const path = params?.path?.join('/') || '';
 
   try {
-    // Health check
     if (path === 'health') {
       return NextResponse.json({ status: 'healthy', timestamp: new Date().toISOString() }, { headers: corsHeaders });
     }
 
-    // Get dashboard overview data with live prices
     if (path === 'overview') {
       const data = await getOverviewData();
       return NextResponse.json(data, { headers: corsHeaders });
     }
 
-    // Get universe data
     if (path === 'universe') {
       const data = await getUniverseData();
       return NextResponse.json(data, { headers: corsHeaders });
     }
 
-    // Get performance data
     if (path === 'performance') {
       const data = await getPerformanceData();
       return NextResponse.json(data, { headers: corsHeaders });
     }
 
-    // Get valuation data
     if (path === 'valuation') {
       return NextResponse.json({ 
         metrics: VALUATION_METRICS,
@@ -51,14 +45,12 @@ export async function GET(request, { params }) {
       }, { headers: corsHeaders });
     }
 
-    // Get company detail
     if (path.startsWith('company/')) {
       const companyId = path.replace('company/', '');
       const data = await getCompanyDetail(companyId);
       return NextResponse.json(data, { headers: corsHeaders });
     }
 
-    // Get index configuration
     if (path === 'config') {
       return NextResponse.json({ 
         index: INDEX_CONFIG,
@@ -78,14 +70,21 @@ export async function POST(request, { params }) {
   const path = params?.path?.join('/') || '';
 
   try {
-    // Refresh data (manual trigger)
     if (path === 'refresh') {
-      const data = await refreshAllData();
+      await initializeDatabase();
       return NextResponse.json({ 
         success: true, 
         message: 'Data refreshed successfully', 
         timestamp: new Date().toISOString(),
-        ...data,
+      }, { headers: corsHeaders });
+    }
+
+    if (path === 'seed') {
+      await seedHistoricalData();
+      return NextResponse.json({ 
+        success: true, 
+        message: 'Historical data seeded', 
+        timestamp: new Date().toISOString(),
       }, { headers: corsHeaders });
     }
 
@@ -96,169 +95,230 @@ export async function POST(request, { params }) {
   }
 }
 
-// Fetch live prices for all companies
-async function fetchLivePrices() {
-  const symbols = COMPANIES.map(c => c.symbol);
-  const quotes = await fetchMultipleQuotes(symbols, 5);
-  
-  return COMPANIES.map(company => {
-    const quote = quotes[company.symbol];
-    const price = quote?.price || null;
-    const mcap = quote?.marketCap || calculateMarketCap(price, company.sharesOutstanding, quote?.currency);
-    
-    return {
-      ...company,
-      logoUrl: getLogoUrl(company.domain),
-      price,
-      previousClose: quote?.previousClose || null,
-      change: quote?.change || null,
-      changePercent: quote?.changePercent || null,
-      marketCap: mcap,
-      currency: quote?.currency || (company.exchange === 'NSE' ? 'INR' : 'USD'),
-      lastUpdated: quote?.timestamp || null,
-      hasLiveData: !!quote,
-    };
-  });
-}
-
-// Get cached or fresh data
-async function getCachedData(cacheKey, fetchFn, maxAgeMinutes = 60) {
+// Initialize database with historical data if needed
+async function initializeDatabase() {
   const { db } = await connectToDatabase();
-  const cache = await db.collection('cache').findOne({ key: cacheKey });
   
-  if (cache) {
-    const age = (Date.now() - new Date(cache.timestamp).getTime()) / 1000 / 60;
-    if (age < maxAgeMinutes) {
-      return cache.data;
-    }
+  // Check if we have historical data
+  const priceCount = await db.collection('prices').countDocuments();
+  
+  if (priceCount === 0) {
+    console.log('Seeding historical data...');
+    await seedHistoricalData();
   }
   
-  // Fetch fresh data
-  const data = await fetchFn();
+  return true;
+}
+
+// Seed historical price data from Jan 2023
+async function seedHistoricalData() {
+  const { db } = await connectToDatabase();
   
-  // Update cache
-  await db.collection('cache').updateOne(
-    { key: cacheKey },
-    { $set: { key: cacheKey, data, timestamp: new Date().toISOString() } },
-    { upsert: true }
-  );
+  console.log('Clearing existing data...');
+  await db.collection('prices').deleteMany({});
+  await db.collection('benchmarks').deleteMany({});
+  await db.collection('index_history').deleteMany({});
   
-  return data;
+  console.log('Generating historical prices...');
+  const priceHistory = generateHistoricalPrices();
+  
+  // Insert in batches
+  const batchSize = 5000;
+  for (let i = 0; i < priceHistory.length; i += batchSize) {
+    const batch = priceHistory.slice(i, i + batchSize);
+    await db.collection('prices').insertMany(batch);
+  }
+  console.log(`Inserted ${priceHistory.length} price records`);
+  
+  console.log('Generating benchmark history...');
+  const benchmarkHistory = generateBenchmarkHistory();
+  await db.collection('benchmarks').insertMany(benchmarkHistory);
+  console.log(`Inserted ${benchmarkHistory.length} benchmark records`);
+  
+  console.log('Computing index history...');
+  await computeAndStoreIndexHistory();
+  
+  console.log('Historical data seeded successfully');
+}
+
+// Compute and store index history from price data
+async function computeAndStoreIndexHistory() {
+  const { db } = await connectToDatabase();
+  
+  // Get all unique dates
+  const dates = await db.collection('prices').distinct('date');
+  dates.sort();
+  
+  // Get base prices (first day prices)
+  const basePrices = {};
+  const firstDayPrices = await db.collection('prices').find({ date: dates[0] }).toArray();
+  firstDayPrices.forEach(p => {
+    basePrices[p.companyId] = p.closePrice;
+  });
+  
+  const indexHistory = [];
+  
+  for (const date of dates) {
+    // Get prices for this date
+    const dayPrices = await db.collection('prices').find({ date }).toArray();
+    
+    // Sort by market cap to get constituents
+    const sorted = dayPrices
+      .filter(p => p.marketCapCr && p.marketCapCr > 0)
+      .sort((a, b) => b.marketCapCr - a.marketCapCr);
+    
+    const constituents = sorted.slice(0, INDEX_CONFIG.constituentsCount);
+    const constituentIds = constituents.map(c => c.companyId);
+    
+    // Calculate index value (equal weighted)
+    let sum = 0;
+    let count = 0;
+    
+    constituents.forEach(c => {
+      const basePrice = basePrices[c.companyId];
+      if (basePrice && c.closePrice) {
+        sum += c.closePrice / basePrice;
+        count++;
+      }
+    });
+    
+    const indexValue = count >= INDEX_CONFIG.minConstituents 
+      ? Math.round((INDEX_CONFIG.baseValue * sum / count) * 100) / 100
+      : null;
+    
+    // Calculate total market caps
+    const constituentsMcap = constituents.reduce((sum, c) => sum + (c.marketCapCr || 0), 0);
+    const universeMcap = dayPrices.reduce((sum, c) => sum + (c.marketCapCr || 0), 0);
+    
+    indexHistory.push({
+      date,
+      indexValue,
+      constituents: constituentIds,
+      constituentsMcapCr: Math.round(constituentsMcap),
+      universeMcapCr: Math.round(universeMcap),
+      count,
+    });
+  }
+  
+  await db.collection('index_history').insertMany(indexHistory);
+  console.log(`Computed ${indexHistory.length} index history records`);
 }
 
 // Get overview dashboard data
 async function getOverviewData() {
-  // Fetch live company data (cached for 60 minutes)
-  const companies = await getCachedData('companies_live', fetchLivePrices, 60);
-  
-  // Calculate constituents (top 20 by market cap)
-  const validCompanies = companies.filter(c => c.marketCap && c.marketCap > 0);
-  const sortedByMcap = [...validCompanies].sort((a, b) => b.marketCap - a.marketCap);
-  const constituents = sortedByMcap.slice(0, INDEX_CONFIG.constituentsCount);
-  const constituentIds = constituents.map(c => c.id);
-  
-  // Calculate total market caps
-  const constituentsMarketCap = constituents.reduce((sum, c) => sum + (c.marketCap || 0), 0);
-  const universeMarketCap = validCompanies.reduce((sum, c) => sum + (c.marketCap || 0), 0);
-  
-  // Calculate index value
   const { db } = await connectToDatabase();
-  let basePrices = await db.collection('base_prices').findOne({ key: 'inception' });
   
-  if (!basePrices) {
-    // Initialize base prices with current prices (first run)
-    basePrices = { prices: {} };
-    companies.forEach(c => {
-      if (c.price) {
-        basePrices.prices[c.id] = c.price;
-      }
-    });
-    await db.collection('base_prices').updateOne(
-      { key: 'inception' },
-      { $set: { key: 'inception', prices: basePrices.prices, date: INDEX_CONFIG.inceptionDate } },
-      { upsert: true }
-    );
-  }
+  // Initialize if needed
+  await initializeDatabase();
   
-  // Calculate index value
-  let indexSum = 0;
-  let indexCount = 0;
-  constituents.forEach(c => {
-    const basePrice = basePrices.prices?.[c.id];
-    if (basePrice && c.price) {
-      indexSum += c.price / basePrice;
-      indexCount++;
-    }
+  // Get latest index data
+  const latestIndex = await db.collection('index_history')
+    .find({})
+    .sort({ date: -1 })
+    .limit(1)
+    .toArray();
+  
+  const current = latestIndex[0] || {};
+  
+  // Get first index data for since inception calculation
+  const firstIndex = await db.collection('index_history')
+    .find({})
+    .sort({ date: 1 })
+    .limit(1)
+    .toArray();
+  
+  const first = firstIndex[0] || {};
+  
+  // Calculate since inception return
+  const sinceInceptionReturn = (current.indexValue && first.indexValue)
+    ? ((current.indexValue - first.indexValue) / first.indexValue) * 100
+    : null;
+  
+  // Get latest prices for constituent details
+  const latestPrices = await db.collection('prices')
+    .find({ date: current.date })
+    .toArray();
+  
+  const priceMap = {};
+  latestPrices.forEach(p => {
+    priceMap[p.companyId] = p;
   });
   
-  const indexValue = indexCount >= INDEX_CONFIG.minConstituents 
-    ? Math.round((INDEX_CONFIG.baseValue * indexSum / indexCount) * 100) / 100
-    : null;
+  // Get previous day for movers
+  const previousIndex = await db.collection('index_history')
+    .find({})
+    .sort({ date: -1 })
+    .skip(1)
+    .limit(1)
+    .toArray();
   
-  const sinceInceptionReturn = indexValue 
-    ? Math.round((indexValue - INDEX_CONFIG.baseValue) * 100) / 100
-    : null;
+  const prevDate = previousIndex[0]?.date;
+  const prevPrices = prevDate ? await db.collection('prices').find({ date: prevDate }).toArray() : [];
+  const prevPriceMap = {};
+  prevPrices.forEach(p => {
+    prevPriceMap[p.companyId] = p;
+  });
   
-  // Get biggest movers
+  // Build constituent list with current prices
+  const constituentIds = current.constituents || [];
+  const constituents = constituentIds.map(id => {
+    const company = COMPANIES.find(c => c.id === id);
+    const price = priceMap[id];
+    const prevPrice = prevPriceMap[id];
+    const changePercent = (price && prevPrice) 
+      ? ((price.closePrice - prevPrice.closePrice) / prevPrice.closePrice) * 100 
+      : null;
+    
+    return {
+      id,
+      name: company?.name,
+      legalName: company?.legalName,
+      ticker: company?.ticker,
+      vertical: company?.vertical,
+      exchange: company?.exchange,
+      logoUrl: getLogoUrl(id, company?.domain),
+      price: price?.closePrice || CURRENT_PRICES[id],
+      marketCapCr: price?.marketCapCr || company?.currentMcapCr,
+      changePercent,
+      currency: company?.exchange === 'NASDAQ' ? 'USD' : 'INR',
+    };
+  }).filter(Boolean);
+  
+  // Calculate biggest movers
   const movers = constituents
     .filter(c => c.changePercent !== null)
     .sort((a, b) => Math.abs(b.changePercent) - Math.abs(a.changePercent))
     .slice(0, 5);
   
-  // Get previous day's constituents for change detection
-  const prevConstituents = await db.collection('daily_snapshots').findOne(
-    {},
-    { sort: { date: -1 } }
-  );
+  // Detect constituent changes
+  const prevConstituents = previousIndex[0]?.constituents || [];
+  const prevSet = new Set(prevConstituents);
+  const currentSet = new Set(constituentIds);
   
-  const prevIds = new Set(prevConstituents?.constituentIds || []);
-  const currentIds = new Set(constituentIds);
-  const additions = constituents.filter(c => !prevIds.has(c.id));
-  const removals = (prevConstituents?.constituentIds || [])
-    .filter(id => !currentIds.has(id))
-    .map(id => companies.find(c => c.id === id))
-    .filter(Boolean);
+  const additions = constituentIds.filter(id => !prevSet.has(id)).map(id => {
+    const company = COMPANIES.find(c => c.id === id);
+    return { id, name: company?.name, logoUrl: getLogoUrl(id, company?.domain) };
+  });
   
-  // Save today's snapshot
-  const today = new Date().toISOString().split('T')[0];
-  await db.collection('daily_snapshots').updateOne(
-    { date: today },
-    { 
-      $set: { 
-        date: today, 
-        constituentIds, 
-        indexValue, 
-        timestamp: new Date().toISOString() 
-      } 
-    },
-    { upsert: true }
-  );
+  const removals = prevConstituents.filter(id => !currentSet.has(id)).map(id => {
+    const company = COMPANIES.find(c => c.id === id);
+    return { id, name: company?.name, logoUrl: getLogoUrl(id, company?.domain) };
+  });
   
   return {
     config: INDEX_CONFIG,
     kpis: {
-      constituentsCount: constituents.length,
+      constituentsCount: constituentIds.length,
       universeCount: COMPANIES.length,
-      constituentsMarketCap,
-      universeMarketCap,
-      indexLevel: indexValue,
+      constituentsMarketCapCr: current.constituentsMcapCr,
+      universeMarketCapCr: current.universeMcapCr,
+      indexLevel: current.indexValue,
       sinceInceptionReturn,
     },
-    constituents: constituents.map(c => ({
-      id: c.id,
-      name: c.name,
-      ticker: c.ticker,
-      vertical: c.vertical,
-      exchange: c.exchange,
-      logoUrl: c.logoUrl,
-      price: c.price,
-      marketCap: c.marketCap,
-      changePercent: c.changePercent,
-      currency: c.currency,
-    })),
+    constituents,
     changes: {
-      additions: additions.map(c => ({ id: c.id, name: c.name, logoUrl: c.logoUrl })),
-      removals: removals.map(c => ({ id: c.id, name: c.name, logoUrl: c.logoUrl })),
+      additions,
+      removals,
       biggestMovers: movers.map(c => ({
         id: c.id,
         name: c.name,
@@ -268,36 +328,55 @@ async function getOverviewData() {
         change: c.changePercent,
       })),
     },
-    lastUpdated: new Date().toISOString(),
+    lastUpdated: current.date,
+    timestamp: new Date().toISOString(),
   };
 }
 
 // Get universe data
 async function getUniverseData() {
-  const companies = await getCachedData('companies_live', fetchLivePrices, 60);
+  const { db } = await connectToDatabase();
   
-  // Calculate constituents
-  const validCompanies = companies.filter(c => c.marketCap && c.marketCap > 0);
-  const sortedByMcap = [...validCompanies].sort((a, b) => b.marketCap - a.marketCap);
-  const constituentIds = new Set(sortedByMcap.slice(0, INDEX_CONFIG.constituentsCount).map(c => c.id));
+  await initializeDatabase();
   
-  // Enrich with constituent status
-  const enrichedCompanies = companies.map(c => ({
-    id: c.id,
-    name: c.name,
-    ticker: c.ticker,
-    symbol: c.symbol,
-    vertical: c.vertical,
-    exchange: c.exchange,
-    logoUrl: c.logoUrl,
-    domain: c.domain,
-    price: c.price,
-    marketCap: c.marketCap,
-    changePercent: c.changePercent,
-    currency: c.currency,
-    isConstituent: constituentIds.has(c.id),
-    hasLiveData: c.hasLiveData,
-  }));
+  // Get latest index for constituents
+  const latestIndex = await db.collection('index_history')
+    .find({})
+    .sort({ date: -1 })
+    .limit(1)
+    .toArray();
+  
+  const constituentIds = new Set(latestIndex[0]?.constituents || []);
+  
+  // Get latest prices
+  const latestDate = latestIndex[0]?.date;
+  const latestPrices = await db.collection('prices')
+    .find({ date: latestDate })
+    .toArray();
+  
+  const priceMap = {};
+  latestPrices.forEach(p => {
+    priceMap[p.companyId] = p;
+  });
+  
+  // Enrich companies
+  const enrichedCompanies = COMPANIES.map(c => {
+    const price = priceMap[c.id];
+    return {
+      id: c.id,
+      name: c.name,
+      legalName: c.legalName,
+      ticker: c.ticker,
+      vertical: c.vertical,
+      exchange: c.exchange,
+      logoUrl: getLogoUrl(c.id, c.domain),
+      domain: c.domain,
+      price: price?.closePrice || CURRENT_PRICES[c.id],
+      marketCapCr: price?.marketCapCr || c.currentMcapCr,
+      currency: c.exchange === 'NASDAQ' ? 'USD' : 'INR',
+      isConstituent: constituentIds.has(c.id),
+    };
+  });
   
   // Group by vertical
   const byVertical = {};
@@ -321,252 +400,142 @@ async function getUniverseData() {
 async function getPerformanceData() {
   const { db } = await connectToDatabase();
   
-  // Fetch benchmark quotes
-  const benchmarkSymbols = Object.values(BENCHMARKS).map(b => b.symbol);
-  const benchmarkQuotes = await fetchMultipleQuotes(benchmarkSymbols, 3);
+  await initializeDatabase();
   
-  // Fetch historical data for benchmarks
-  const historicalPromises = benchmarkSymbols.map(s => fetchHistorical(s, '2y'));
-  const historicalResults = await Promise.all(historicalPromises);
-  
-  // Build historical map
-  const historicalMap = {};
-  Object.keys(BENCHMARKS).forEach((key, i) => {
-    const symbol = BENCHMARKS[key].symbol;
-    historicalMap[key] = historicalResults[i]?.history || [];
-  });
-  
-  // Get index history from snapshots
-  const snapshots = await db.collection('daily_snapshots')
+  // Get index history
+  const indexHistory = await db.collection('index_history')
     .find({})
     .sort({ date: 1 })
     .toArray();
   
-  // Calculate returns for each benchmark
+  // Get benchmark history
+  const benchmarkHistory = await db.collection('benchmarks')
+    .find({})
+    .sort({ date: 1 })
+    .toArray();
+  
+  const latest = indexHistory[indexHistory.length - 1];
+  const first = indexHistory[0];
+  const latestBenchmark = benchmarkHistory[benchmarkHistory.length - 1];
+  const firstBenchmark = benchmarkHistory[0];
+  
+  // Calculate returns for different periods
   const periods = ['1M', '3M', '6M', '1Y', 'Since Inception'];
   const periodDays = { '1M': 22, '3M': 66, '6M': 132, '1Y': 252, 'Since Inception': null };
   
-  const calculateBenchmarkReturns = (history, name) => {
-    if (!history || history.length === 0) return {};
+  const getReturn = (history, key, periodKey) => {
+    if (!history || history.length === 0) return null;
+    const latestVal = history[history.length - 1]?.[key];
+    const days = periodDays[periodKey];
     
-    const latest = history[history.length - 1];
-    const returns = {};
+    let refVal;
+    if (days === null) {
+      refVal = history[0]?.[key];
+    } else {
+      const refIndex = Math.max(0, history.length - days - 1);
+      refVal = history[refIndex]?.[key];
+    }
     
-    periods.forEach(period => {
-      const days = periodDays[period];
-      let refIndex;
-      
-      if (days === null) {
-        refIndex = 0; // Since inception
-      } else {
-        refIndex = Math.max(0, history.length - days - 1);
-      }
-      
-      const ref = history[refIndex];
-      if (ref && latest && ref.close && latest.close) {
-        returns[period] = ((latest.close - ref.close) / ref.close) * 100;
-      } else {
-        returns[period] = null;
-      }
-    });
-    
-    return returns;
+    if (!latestVal || !refVal) return null;
+    return ((latestVal - refVal) / refVal) * 100;
   };
   
-  // Calculate IVI returns from snapshots
-  const calculateIndexReturns = () => {
-    if (snapshots.length === 0) return {};
-    
-    const latest = snapshots[snapshots.length - 1];
-    const returns = {};
-    
-    periods.forEach(period => {
-      const days = periodDays[period];
-      let refIndex;
-      
-      if (days === null) {
-        refIndex = 0;
-      } else {
-        refIndex = Math.max(0, snapshots.length - days - 1);
-      }
-      
-      const ref = snapshots[refIndex];
-      if (ref?.indexValue && latest?.indexValue) {
-        returns[period] = ((latest.indexValue - ref.indexValue) / ref.indexValue) * 100;
-      } else if (period === 'Since Inception' && latest?.indexValue) {
-        returns[period] = latest.indexValue - INDEX_CONFIG.baseValue;
-      } else {
-        returns[period] = null;
-      }
-    });
-    
-    return returns;
+  const returns = {
+    [INDEX_CONFIG.shortName]: {},
+    'S&P 500': {},
+    'NASDAQ': {},
+    'NIFTY 50': {},
+    'BSE Sensex': {},
   };
   
-  const iviReturns = calculateIndexReturns();
-  const sp500Returns = calculateBenchmarkReturns(historicalMap.sp500, 'S&P 500');
-  const nasdaqReturns = calculateBenchmarkReturns(historicalMap.nasdaq, 'NASDAQ');
-  const niftyReturns = calculateBenchmarkReturns(historicalMap.nifty50, 'NIFTY 50');
-  const midcapReturns = calculateBenchmarkReturns(historicalMap.bseMidcap, 'BSE Midcap');
+  periods.forEach(p => {
+    returns[INDEX_CONFIG.shortName][p] = getReturn(indexHistory, 'indexValue', p);
+    returns['S&P 500'][p] = getReturn(benchmarkHistory, 'sp500', p);
+    returns['NASDAQ'][p] = getReturn(benchmarkHistory, 'nasdaq', p);
+    returns['NIFTY 50'][p] = getReturn(benchmarkHistory, 'nifty50', p);
+    returns['BSE Sensex'][p] = getReturn(benchmarkHistory, 'sensex', p);
+  });
   
-  // Build chart data (normalized to base 100)
+  // Build chart data (normalized to 100)
   const chartData = [];
-  const niftyHistory = historicalMap.nifty50 || [];
   
-  if (niftyHistory.length > 0) {
-    const baseDate = niftyHistory[0];
-    const sp500Base = historicalMap.sp500?.[0]?.close;
-    const nasdaqBase = historicalMap.nasdaq?.[0]?.close;
-    const niftyBase = baseDate.close;
-    const midcapBase = historicalMap.bseMidcap?.[0]?.close;
+  benchmarkHistory.forEach((b, i) => {
+    const indexVal = indexHistory.find(h => h.date === b.date)?.indexValue;
     
-    niftyHistory.forEach((point, i) => {
-      const sp500Point = historicalMap.sp500?.[i];
-      const nasdaqPoint = historicalMap.nasdaq?.[i];
-      const midcapPoint = historicalMap.bseMidcap?.[i];
-      const snapshot = snapshots.find(s => s.date === point.date);
-      
-      chartData.push({
-        date: point.date,
-        ivi: snapshot?.indexValue || null,
-        sp500: sp500Base && sp500Point ? (sp500Point.close / sp500Base) * 100 : null,
-        nasdaq: nasdaqBase && nasdaqPoint ? (nasdaqPoint.close / nasdaqBase) * 100 : null,
-        nifty50: niftyBase ? (point.close / niftyBase) * 100 : null,
-        bseMidcap: midcapBase && midcapPoint ? (midcapPoint.close / midcapBase) * 100 : null,
-      });
+    chartData.push({
+      date: b.date,
+      ivi: indexVal || null,
+      sp500: firstBenchmark?.sp500 ? (b.sp500 / firstBenchmark.sp500) * 100 : null,
+      nasdaq: firstBenchmark?.nasdaq ? (b.nasdaq / firstBenchmark.nasdaq) * 100 : null,
+      nifty50: firstBenchmark?.nifty50 ? (b.nifty50 / firstBenchmark.nifty50) * 100 : null,
+      sensex: firstBenchmark?.sensex ? (b.sensex / firstBenchmark.sensex) * 100 : null,
     });
-  }
+  });
   
   return {
     config: INDEX_CONFIG,
-    returns: {
-      [INDEX_CONFIG.shortName]: iviReturns,
-      'S&P 500': sp500Returns,
-      'NASDAQ': nasdaqReturns,
-      'NIFTY 50': niftyReturns,
-      'BSE Midcap': midcapReturns,
-    },
+    returns,
     chartData,
     periods,
     latestValues: {
-      ivi: snapshots[snapshots.length - 1]?.indexValue || null,
-      sp500: benchmarkQuotes[BENCHMARKS.sp500.symbol]?.price,
-      nasdaq: benchmarkQuotes[BENCHMARKS.nasdaq.symbol]?.price,
-      nifty50: benchmarkQuotes[BENCHMARKS.nifty50.symbol]?.price,
-      bseMidcap: benchmarkQuotes[BENCHMARKS.bseMidcap.symbol]?.price,
+      ivi: latest?.indexValue,
+      sp500: latestBenchmark?.sp500,
+      nasdaq: latestBenchmark?.nasdaq,
+      nifty50: latestBenchmark?.nifty50,
+      sensex: latestBenchmark?.sensex,
     },
   };
 }
 
 // Get company detail
 async function getCompanyDetail(companyId) {
+  const { db } = await connectToDatabase();
+  
   const company = COMPANIES.find(c => c.id === companyId);
   if (!company) {
     return { error: 'Company not found' };
   }
   
-  // Fetch live quote
-  const quote = await fetchQuote(company.symbol);
+  // Get price history
+  const priceHistory = await db.collection('prices')
+    .find({ companyId })
+    .sort({ date: -1 })
+    .limit(365)
+    .toArray();
   
-  // Fetch historical data
-  const historical = await fetchHistorical(company.symbol, '1y');
+  const latestPrice = priceHistory[0];
   
   // Calculate returns
-  const history = historical?.history || [];
-  const calculateReturn = (days) => {
-    if (history.length <= days) return null;
-    const latest = history[history.length - 1];
-    const ref = history[Math.max(0, history.length - days - 1)];
-    if (!latest?.close || !ref?.close) return null;
-    return ((latest.close - ref.close) / ref.close) * 100;
+  const getReturn = (days) => {
+    if (priceHistory.length <= days) return null;
+    const latest = priceHistory[0]?.closePrice;
+    const ref = priceHistory[Math.min(days, priceHistory.length - 1)]?.closePrice;
+    if (!latest || !ref) return null;
+    return ((latest - ref) / ref) * 100;
   };
   
   // Check constituent status
-  const companies = await getCachedData('companies_live', fetchLivePrices, 60);
-  const validCompanies = companies.filter(c => c.marketCap && c.marketCap > 0);
-  const sortedByMcap = [...validCompanies].sort((a, b) => b.marketCap - a.marketCap);
-  const constituentIds = new Set(sortedByMcap.slice(0, INDEX_CONFIG.constituentsCount).map(c => c.id));
+  const latestIndex = await db.collection('index_history')
+    .find({})
+    .sort({ date: -1 })
+    .limit(1)
+    .toArray();
+  
+  const isConstituent = latestIndex[0]?.constituents?.includes(companyId) || false;
   
   return {
     ...company,
-    logoUrl: getLogoUrl(company.domain),
-    isConstituent: constituentIds.has(company.id),
-    price: quote?.price || null,
-    previousClose: quote?.previousClose || null,
-    change: quote?.change || null,
-    changePercent: quote?.changePercent || null,
-    marketCap: quote?.marketCap || calculateMarketCap(quote?.price, company.sharesOutstanding, quote?.currency),
-    currency: quote?.currency || (company.exchange === 'NSE' ? 'INR' : 'USD'),
+    logoUrl: getLogoUrl(companyId, company.domain),
+    isConstituent,
+    price: latestPrice?.closePrice || CURRENT_PRICES[companyId],
+    marketCapCr: latestPrice?.marketCapCr || company.currentMcapCr,
+    currency: company.exchange === 'NASDAQ' ? 'USD' : 'INR',
     returns: {
-      '1M': calculateReturn(22),
-      '3M': calculateReturn(66),
-      '6M': calculateReturn(132),
-      '1Y': calculateReturn(252),
+      '1M': getReturn(22),
+      '3M': getReturn(66),
+      '6M': getReturn(132),
+      '1Y': getReturn(252),
     },
-    priceHistory: history.slice(-90).map(h => ({ date: h.date, close: h.close })),
-    lastUpdated: quote?.timestamp || null,
-    hasLiveData: !!quote,
-  };
-}
-
-// Refresh all data
-async function refreshAllData() {
-  const { db } = await connectToDatabase();
-  
-  // Clear cache to force refresh
-  await db.collection('cache').deleteMany({});
-  
-  // Fetch fresh data
-  const companies = await fetchLivePrices();
-  
-  // Update cache
-  await db.collection('cache').updateOne(
-    { key: 'companies_live' },
-    { $set: { key: 'companies_live', data: companies, timestamp: new Date().toISOString() } },
-    { upsert: true }
-  );
-  
-  // Calculate and save daily snapshot
-  const validCompanies = companies.filter(c => c.marketCap && c.marketCap > 0);
-  const sortedByMcap = [...validCompanies].sort((a, b) => b.marketCap - a.marketCap);
-  const constituents = sortedByMcap.slice(0, INDEX_CONFIG.constituentsCount);
-  const constituentIds = constituents.map(c => c.id);
-  
-  // Get base prices
-  let basePrices = await db.collection('base_prices').findOne({ key: 'inception' });
-  
-  // Calculate index value
-  let indexSum = 0;
-  let indexCount = 0;
-  constituents.forEach(c => {
-    const basePrice = basePrices?.prices?.[c.id];
-    if (basePrice && c.price) {
-      indexSum += c.price / basePrice;
-      indexCount++;
-    }
-  });
-  
-  const indexValue = indexCount >= INDEX_CONFIG.minConstituents 
-    ? Math.round((INDEX_CONFIG.baseValue * indexSum / indexCount) * 100) / 100
-    : null;
-  
-  const today = new Date().toISOString().split('T')[0];
-  await db.collection('daily_snapshots').updateOne(
-    { date: today },
-    { 
-      $set: { 
-        date: today, 
-        constituentIds, 
-        indexValue, 
-        timestamp: new Date().toISOString() 
-      } 
-    },
-    { upsert: true }
-  );
-  
-  return {
-    companiesUpdated: companies.filter(c => c.hasLiveData).length,
-    constituentsCount: constituents.length,
-    indexValue,
+    priceHistory: priceHistory.slice(0, 90).reverse().map(p => ({ date: p.date, close: p.closePrice })),
   };
 }
