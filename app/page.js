@@ -156,7 +156,7 @@ function LogoChip({ company, onClick, showConstituent = false }) {
 
 // Heatmap Table Component
 function HeatmapTable({ returns, periods, indexName }) {
-  const indices = [indexName, 'S&P 500', 'NASDAQ', 'NIFTY 50', 'BSE Midcap'];
+  const indices = [indexName, 'S&P 500', 'NASDAQ', 'NIFTY 50', 'BSE Sensex'];
   
   return (
     <div className="overflow-x-auto">
