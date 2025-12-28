@@ -30,11 +30,10 @@ const formatPercent = (value, decimals = 1) => {
 const formatBn = (value, currency = 'INR') => {
   if (value === null || value === undefined || isNaN(value)) return '—';
   const symbol = currency === 'INR' ? '₹' : '$';
-  if (Math.abs(value) >= 1e12) return `${symbol}${(value / 1e12).toFixed(2)}T`;
-  if (Math.abs(value) >= 1e9) return `${symbol}${(value / 1e9).toFixed(1)}B`;
-  if (Math.abs(value) >= 1e7) return `${symbol}${(value / 1e7).toFixed(0)}Cr`;
-  if (Math.abs(value) >= 1e5) return `${symbol}${(value / 1e5).toFixed(1)}L`;
-  return `${symbol}${value.toLocaleString()}`;
+  // For INR, values are already in Crores
+  if (Math.abs(value) >= 100000) return `${symbol}${(value / 100000).toFixed(2)}L Cr`;
+  if (Math.abs(value) >= 1000) return `${symbol}${(value / 1000).toFixed(1)}K Cr`;
+  return `${symbol}${value.toLocaleString()} Cr`;
 };
 
 const formatCurrency = (value, currency = 'INR') => {
