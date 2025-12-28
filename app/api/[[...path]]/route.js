@@ -223,7 +223,7 @@ async function getOverviewData() {
       constituentsMarketCap,
       universeMarketCap,
       indexLevel: current.indexValue,
-      sinceInceptionReturn: returns['Since Inception'],
+      sinceInceptionReturn: sinceInceptionReturn,
     },
     constituents: constituentCompanies,
     changes: {
