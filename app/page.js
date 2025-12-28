@@ -416,8 +416,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetchData(activeTab);
-  }, [activeTab, fetchData]);
+    // Only fetch if we don't have data for this tab yet
+    const shouldFetch = 
+      (activeTab === 'overview' && !overviewData) ||
+      (activeTab === 'universe' && !universeData) ||
+      (activeTab === 'performance' && !performanceData) ||
+      (activeTab === 'valuation' && !valuationData) ||
+      activeTab === 'methodology';
+    
+    if (shouldFetch) {
+      fetchData(activeTab);
+    } else {
+      setLoading(false);
+    }
+  }, [activeTab, fetchData, overviewData, universeData, performanceData, valuationData]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
