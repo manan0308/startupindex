@@ -196,7 +196,11 @@ async function getOverviewData() {
     .sort({ date: 1 })
     .toArray();
   
-  const returns = calculatePeriodReturns(allHistory, current.indexValue, latestDate);
+  // Calculate since inception return directly
+  const firstIndexEntry = allHistory[0];
+  const sinceInceptionReturn = (firstIndexEntry && current.indexValue && firstIndexEntry.indexValue) 
+    ? ((current.indexValue - firstIndexEntry.indexValue) / firstIndexEntry.indexValue) * 100 
+    : null;
   
   // Get constituent company details
   const constituentCompanies = COMPANIES.filter(c => constituentIds.includes(c.id));
