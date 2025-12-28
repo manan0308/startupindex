@@ -354,10 +354,7 @@ async function getPerformanceData() {
     indexMap[h.date] = h.indexValue;
   });
   
-  // Normalize all to base 100
-  const firstBenchmark = benchmarkHistory[0];
-  const firstIndex = indexHistory[0];
-  
+  // Normalize all to base 100 - use firstBenchmark and firstIndex already defined above
   benchmarkHistory.forEach(b => {
     chartData.push({
       date: b.date,
