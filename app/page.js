@@ -224,7 +224,7 @@ function PerformanceChart({ data, range, indexName }) {
         <Legend />
         <Line type="monotone" dataKey="ivi" name={indexName} stroke="#3B82F6" strokeWidth={2.5} dot={false} />
         <Line type="monotone" dataKey="nifty50" name="NIFTY 50" stroke="#10B981" strokeWidth={1.5} dot={false} />
-        <Line type="monotone" dataKey="bseMidcap" name="BSE Midcap" stroke="#F59E0B" strokeWidth={1.5} dot={false} />
+        <Line type="monotone" dataKey="sensex" name="BSE Sensex" stroke="#F59E0B" strokeWidth={1.5} dot={false} />
         <Line type="monotone" dataKey="sp500" name="S&P 500" stroke="#8B5CF6" strokeWidth={1.5} dot={false} />
         <Line type="monotone" dataKey="nasdaq" name="NASDAQ" stroke="#06B6D4" strokeWidth={1.5} dot={false} />
       </LineChart>
