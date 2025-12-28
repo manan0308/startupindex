@@ -584,12 +584,12 @@ export default function App() {
                   />
                   <KpiCard
                     title="Constituents MCap"
-                    value={formatBn(overviewData.kpis.constituentsMarketCap)}
+                    value={formatBn(overviewData.kpis.constituentsMarketCapCr)}
                     icon={Wallet}
                   />
                   <KpiCard
                     title="Universe MCap"
-                    value={formatBn(overviewData.kpis.universeMarketCap)}
+                    value={formatBn(overviewData.kpis.universeMarketCapCr)}
                     icon={Building2}
                   />
                   <KpiCard
