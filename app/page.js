@@ -1,22 +1,23 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Separator } from '@/components/ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ThemeToggle } from '@/components/theme-toggle';
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from 'recharts';
 import {
   RefreshCw, TrendingUp, TrendingDown, Building2, Wallet, BarChart3,
   Search, Filter, ArrowUpRight, ArrowDownRight, Minus, Info, ChevronRight,
-  Globe, Layers, Target, PieChart, BookOpen, ExternalLink,
+  Globe, Layers, Target, PieChart, BookOpen, Zap, AlertCircle,
 } from 'lucide-react';
 
 // Utility functions
@@ -53,8 +54,8 @@ const getReturnColor = (value) => {
   if (value >= 30) return 'bg-emerald-500 text-white';
   if (value >= 15) return 'bg-emerald-400 text-white';
   if (value >= 5) return 'bg-emerald-300 text-emerald-900';
-  if (value >= 0) return 'bg-emerald-100 text-emerald-800';
-  if (value >= -5) return 'bg-amber-100 text-amber-800';
+  if (value >= 0) return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300';
+  if (value >= -5) return 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300';
   if (value >= -15) return 'bg-amber-300 text-amber-900';
   if (value >= -30) return 'bg-red-400 text-white';
   return 'bg-red-600 text-white';
@@ -62,8 +63,8 @@ const getReturnColor = (value) => {
 
 const getValueColor = (value) => {
   if (value === null || value === undefined) return 'text-muted-foreground';
-  if (value > 0) return 'text-emerald-600';
-  if (value < 0) return 'text-red-600';
+  if (value > 0) return 'text-emerald-600 dark:text-emerald-400';
+  if (value < 0) return 'text-red-600 dark:text-red-400';
   return 'text-muted-foreground';
 };
 
@@ -77,17 +78,48 @@ const VERTICAL_COLORS = {
   others: '#6B7280',
 };
 
+// Company Logo Component
+function CompanyLogo({ logoUrl, name, size = 'md' }) {
+  const [imgError, setImgError] = useState(false);
+  const sizeClasses = {
+    sm: 'h-6 w-6',
+    md: 'h-8 w-8',
+    lg: 'h-12 w-12',
+  };
+  
+  if (imgError || !logoUrl) {
+    return (
+      <div className={`${sizeClasses[size]} rounded-md bg-gradient-to-br from-primary/20 to-primary/40 flex items-center justify-center text-xs font-bold text-primary`}>
+        {name?.slice(0, 2).toUpperCase()}
+      </div>
+    );
+  }
+  
+  return (
+    <img
+      src={logoUrl}
+      alt={name}
+      className={`${sizeClasses[size]} rounded-md object-contain bg-white`}
+      onError={() => setImgError(true)}
+    />
+  );
+}
+
 // KPI Card Component
-function KpiCard({ title, value, subtitle, icon: Icon, trend }) {
+function KpiCard({ title, value, subtitle, icon: Icon, trend, loading }) {
   return (
     <Card className="relative overflow-hidden">
       <CardContent className="p-6">
         <div className="flex items-start justify-between">
           <div className="space-y-1">
             <p className="text-sm font-medium text-muted-foreground">{title}</p>
-            <p className="text-2xl font-bold tracking-tight">{value}</p>
+            {loading ? (
+              <div className="h-8 w-24 animate-pulse rounded bg-muted" />
+            ) : (
+              <p className="text-2xl font-bold tracking-tight">{value}</p>
+            )}
             {subtitle && (
-              <p className={`text-sm font-medium ${trend ? getValueColor(trend) : 'text-muted-foreground'}`}>
+              <p className={`text-sm font-medium ${trend !== undefined ? getValueColor(trend) : 'text-muted-foreground'}`}>
                 {subtitle}
               </p>
             )}
@@ -105,18 +137,12 @@ function KpiCard({ title, value, subtitle, icon: Icon, trend }) {
 
 // Logo Chip Component
 function LogoChip({ company, onClick, showConstituent = false }) {
-  const color = VERTICAL_COLORS[company.vertical] || '#6B7280';
   return (
     <button
       onClick={onClick}
       className="group flex items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm font-medium transition-all hover:border-primary hover:shadow-sm"
     >
-      <div
-        className="flex h-8 w-8 items-center justify-center rounded-md text-xs font-bold text-white"
-        style={{ backgroundColor: color }}
-      >
-        {company.name.slice(0, 2).toUpperCase()}
-      </div>
+      <CompanyLogo logoUrl={company.logoUrl} name={company.name} size="sm" />
       <span className="text-foreground">{company.name}</span>
       {showConstituent && company.isConstituent && (
         <Badge variant="secondary" className="ml-1 text-xs">
@@ -129,8 +155,8 @@ function LogoChip({ company, onClick, showConstituent = false }) {
 }
 
 // Heatmap Table Component
-function HeatmapTable({ returns, periods }) {
-  const indices = ['RGI', 'S&P 500', 'NASDAQ', 'NIFTY 50', 'BSE Midcap'];
+function HeatmapTable({ returns, periods, indexName }) {
+  const indices = [indexName, 'S&P 500', 'NASDAQ', 'NIFTY 50', 'BSE Midcap'];
   
   return (
     <div className="overflow-x-auto">
@@ -147,7 +173,7 @@ function HeatmapTable({ returns, periods }) {
         </thead>
         <tbody>
           {indices.map(index => (
-            <tr key={index} className="border-t">
+            <tr key={index} className="border-t border-border">
               <td className="p-3 font-medium">{index}</td>
               {periods.map(period => {
                 const value = returns[index]?.[period];
@@ -168,7 +194,7 @@ function HeatmapTable({ returns, periods }) {
 }
 
 // Performance Chart Component
-function PerformanceChart({ data, range }) {
+function PerformanceChart({ data, range, indexName }) {
   const filteredData = filterDataByRange(data, range);
   
   return (
@@ -196,7 +222,7 @@ function PerformanceChart({ data, range }) {
           formatter={(value, name) => [value?.toFixed(2), name]}
         />
         <Legend />
-        <Line type="monotone" dataKey="rgi" name="RGI" stroke="#3B82F6" strokeWidth={2} dot={false} />
+        <Line type="monotone" dataKey="ivi" name={indexName} stroke="#3B82F6" strokeWidth={2.5} dot={false} />
         <Line type="monotone" dataKey="nifty50" name="NIFTY 50" stroke="#10B981" strokeWidth={1.5} dot={false} />
         <Line type="monotone" dataKey="bseMidcap" name="BSE Midcap" stroke="#F59E0B" strokeWidth={1.5} dot={false} />
         <Line type="monotone" dataKey="sp500" name="S&P 500" stroke="#8B5CF6" strokeWidth={1.5} dot={false} />
@@ -243,19 +269,12 @@ function CompanyDrawer({ company, open, onClose }) {
 
   if (!company) return null;
 
-  const color = VERTICAL_COLORS[company.vertical] || '#6B7280';
-
   return (
     <Sheet open={open} onOpenChange={onClose}>
       <SheetContent className="w-full sm:max-w-lg">
         <SheetHeader>
           <div className="flex items-center gap-3">
-            <div
-              className="flex h-12 w-12 items-center justify-center rounded-xl text-lg font-bold text-white"
-              style={{ backgroundColor: color }}
-            >
-              {company.name.slice(0, 2).toUpperCase()}
-            </div>
+            <CompanyLogo logoUrl={detail?.logoUrl || company.logoUrl} name={company.name} size="lg" />
             <div>
               <SheetTitle className="text-xl">{company.name}</SheetTitle>
               <SheetDescription className="flex items-center gap-2">
@@ -276,13 +295,25 @@ function CompanyDrawer({ company, open, onClose }) {
           </div>
         ) : detail ? (
           <div className="mt-6 space-y-6">
+            {!detail.hasLiveData && (
+              <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
+                <AlertCircle className="h-4 w-4" />
+                <span>Live data unavailable. Showing cached data.</span>
+              </div>
+            )}
+            
             <div className="grid grid-cols-2 gap-4">
               <Card>
                 <CardContent className="p-4">
                   <p className="text-sm text-muted-foreground">Latest Price</p>
                   <p className="text-2xl font-bold">
-                    {formatCurrency(detail.latestPrice, detail.currency)}
+                    {formatCurrency(detail.price, detail.currency)}
                   </p>
+                  {detail.changePercent !== null && (
+                    <p className={`text-sm font-medium ${getValueColor(detail.changePercent)}`}>
+                      {formatPercent(detail.changePercent)} today
+                    </p>
+                  )}
                 </CardContent>
               </Card>
               <Card>
@@ -313,8 +344,8 @@ function CompanyDrawer({ company, open, onClose }) {
 
             <div>
               <h4 className="mb-2 font-semibold">Vertical</h4>
-              <Badge style={{ backgroundColor: color }} className="text-white">
-                {company.vertical.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
+              <Badge style={{ backgroundColor: VERTICAL_COLORS[company.vertical] }} className="text-white">
+                {company.vertical?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase())}
               </Badge>
             </div>
           </div>
@@ -325,7 +356,7 @@ function CompanyDrawer({ company, open, onClose }) {
 }
 
 // Valuation Comparison Card
-function ValuationCard({ title, rgi, bseMidcap, nifty50, unit }) {
+function ValuationCard({ title, ivi, bseMidcap, nifty50, unit, indexName }) {
   return (
     <Card>
       <CardHeader>
@@ -335,8 +366,8 @@ function ValuationCard({ title, rgi, bseMidcap, nifty50, unit }) {
       <CardContent>
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">RGI</span>
-            <span className="text-2xl font-bold text-primary">{rgi}</span>
+            <span className="text-sm text-muted-foreground">{indexName}</span>
+            <span className="text-2xl font-bold text-primary">{ivi}</span>
           </div>
           <Separator />
           <div className="flex items-center justify-between">
@@ -356,6 +387,7 @@ function ValuationCard({ title, rgi, bseMidcap, nifty50, unit }) {
 // Main App Component
 export default function App() {
   const [activeTab, setActiveTab] = useState('overview');
+  const [config, setConfig] = useState({ name: 'India Ventures Index', shortName: 'IVI' });
   const [overviewData, setOverviewData] = useState(null);
   const [universeData, setUniverseData] = useState(null);
   const [performanceData, setPerformanceData] = useState(null);
@@ -380,6 +412,7 @@ export default function App() {
           const data = await res.json();
           if (data && !data.error) {
             setOverviewData(data);
+            if (data.config) setConfig(data.config);
             setLastRefreshed(new Date());
           }
         }
@@ -389,6 +422,7 @@ export default function App() {
           const data = await res.json();
           if (data && !data.error) {
             setUniverseData(data);
+            if (data.config) setConfig(data.config);
           }
         }
       } else if (tab === 'performance') {
@@ -397,6 +431,7 @@ export default function App() {
           const data = await res.json();
           if (data && !data.error) {
             setPerformanceData(data);
+            if (data.config) setConfig(data.config);
           }
         }
       } else if (tab === 'valuation') {
@@ -416,7 +451,6 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    // Only fetch if we don't have data for this tab yet
     const shouldFetch = 
       (activeTab === 'overview' && !overviewData) ||
       (activeTab === 'universe' && !universeData) ||
@@ -435,11 +469,9 @@ export default function App() {
     setRefreshing(true);
     try {
       await fetch('/api/refresh', { method: 'POST' });
-      // Clear cached data
       setOverviewData(null);
       setUniverseData(null);
       setPerformanceData(null);
-      // Refetch current tab
       await fetchData(activeTab);
       setLastRefreshed(new Date());
     } catch (error) {
@@ -470,12 +502,12 @@ export default function App() {
         <div className="container flex h-16 items-center justify-between">
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">
-                <BarChart3 className="h-5 w-5 text-primary-foreground" />
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-blue-500 to-purple-600">
+                <Zap className="h-5 w-5 text-white" />
               </div>
               <div>
-                <h1 className="text-lg font-bold tracking-tight">RGI Dashboard</h1>
-                <p className="text-xs text-muted-foreground">Startups Gone Public India</p>
+                <h1 className="text-lg font-bold tracking-tight">{config.name}</h1>
+                <p className="text-xs text-muted-foreground">VC-Backed Public Companies</p>
               </div>
             </div>
           </div>
@@ -489,6 +521,7 @@ export default function App() {
                 Refreshed: {lastRefreshed ? lastRefreshed.toLocaleTimeString('en-IN') : '—'}
               </p>
             </div>
+            <ThemeToggle />
             <Button
               variant="outline"
               size="sm"
@@ -603,10 +636,10 @@ export default function App() {
                     <CardContent className="space-y-4">
                       {overviewData.changes?.additions?.length > 0 ? (
                         <div>
-                          <p className="mb-2 text-sm font-medium text-emerald-600">+ Added to Index</p>
+                          <p className="mb-2 text-sm font-medium text-emerald-600 dark:text-emerald-400">+ Added to Index</p>
                           <div className="flex flex-wrap gap-2">
                             {overviewData.changes.additions.map(c => (
-                              <Badge key={c.id} variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700">
+                              <Badge key={c.id} variant="outline" className="border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
                                 {c.name}
                               </Badge>
                             ))}
@@ -615,10 +648,10 @@ export default function App() {
                       ) : null}
                       {overviewData.changes?.removals?.length > 0 ? (
                         <div>
-                          <p className="mb-2 text-sm font-medium text-red-600">- Removed from Index</p>
+                          <p className="mb-2 text-sm font-medium text-red-600 dark:text-red-400">- Removed from Index</p>
                           <div className="flex flex-wrap gap-2">
                             {overviewData.changes.removals.map(c => (
-                              <Badge key={c.id} variant="outline" className="border-red-200 bg-red-50 text-red-700">
+                              <Badge key={c.id} variant="outline" className="border-red-200 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-950 dark:text-red-300">
                                 {c.name}
                               </Badge>
                             ))}
@@ -641,12 +674,7 @@ export default function App() {
                         {overviewData.changes?.biggestMovers?.slice(0, 5).map(mover => (
                           <div key={mover.id} className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <div
-                                className="flex h-8 w-8 items-center justify-center rounded text-xs font-bold text-white"
-                                style={{ backgroundColor: VERTICAL_COLORS[mover.vertical] }}
-                              >
-                                {mover.name.slice(0, 2).toUpperCase()}
-                              </div>
+                              <CompanyLogo logoUrl={mover.logoUrl} name={mover.name} size="sm" />
                               <span className="font-medium">{mover.name}</span>
                             </div>
                             <div className={`flex items-center gap-1 font-semibold ${getValueColor(mover.change)}`}>
@@ -761,6 +789,7 @@ export default function App() {
                     <HeatmapTable
                       returns={performanceData.returns}
                       periods={performanceData.periods}
+                      indexName={config.shortName}
                     />
                   </CardContent>
                 </Card>
@@ -791,6 +820,7 @@ export default function App() {
                     <PerformanceChart
                       data={performanceData.chartData}
                       range={chartRange}
+                      indexName={config.shortName}
                     />
                   </CardContent>
                 </Card>
@@ -809,16 +839,18 @@ export default function App() {
                 <ValuationCard
                   title="EV/EBITDA"
                   unit="Median, Forward Year"
-                  rgi={`${valuationData.metrics.rgi.evEbitda}x`}
+                  ivi={`${valuationData.metrics.ivi.evEbitda}x`}
                   bseMidcap={`${valuationData.metrics.bseMidcap.evEbitda}x`}
                   nifty50={`${valuationData.metrics.nifty50.evEbitda}x`}
+                  indexName={config.shortName}
                 />
                 <ValuationCard
                   title="Revenue CAGR"
                   unit="Median, 3-Year"
-                  rgi={`${valuationData.metrics.rgi.revenueCagr}%`}
+                  ivi={`${valuationData.metrics.ivi.revenueCagr}%`}
                   bseMidcap={`${valuationData.metrics.bseMidcap.revenueCagr}%`}
                   nifty50={`${valuationData.metrics.nifty50.revenueCagr}%`}
+                  indexName={config.shortName}
                 />
               </div>
             ) : null}
@@ -854,7 +886,7 @@ export default function App() {
                   <section>
                     <h3 className="text-lg font-semibold">1. Index Overview</h3>
                     <p className="text-muted-foreground">
-                      The RGI (Startups Gone Public India) Index is a rules-based, equal-weight index
+                      The {config.name} ({config.shortName}) is a rules-based, equal-weight index
                       designed to track the performance of publicly traded, VC-backed, technology-enabled
                       companies with Indian origins or significant Indian operations.
                     </p>
@@ -863,7 +895,7 @@ export default function App() {
                   <section>
                     <h3 className="text-lg font-semibold">2. Inception & Base Value</h3>
                     <ul className="list-disc pl-5 space-y-1 text-muted-foreground">
-                      <li>Inception Date: January 1, 2023</li>
+                      <li>Inception Date: January 2, 2023</li>
                       <li>Base Value: 100</li>
                     </ul>
                   </section>
@@ -900,15 +932,15 @@ export default function App() {
                       The index value is computed as an equal-weighted average of normalized prices:
                     </p>
                     <div className="my-3 rounded-lg bg-muted p-4 font-mono text-sm">
-                      Index = 100 × Average(Priceᵢₜₒₚₐ‏ / Priceᵢₜₐₛ‏‏) for each constituent i
+                      Index = 100 × Average(Priceᵢₜₒₚₐⱼ / Priceᵢₜₒbₐₛₑ) for each constituent i
                     </div>
                   </section>
 
                   <section>
                     <h3 className="text-lg font-semibold">7. Data Sources & Updates</h3>
                     <p className="text-muted-foreground">
-                      Price data is sourced daily from public market data providers.
-                      The dashboard supports manual refresh and can be configured for automated daily updates.
+                      Price data is sourced from Yahoo Finance API with daily updates.
+                      The dashboard supports manual refresh and caches data for 60 minutes.
                     </p>
                   </section>
 
