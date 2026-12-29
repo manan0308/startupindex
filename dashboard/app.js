@@ -120,7 +120,7 @@ function plot() {
     if (series === model) paths += `<path d="${d} V${h - 31}H42Z" fill="url(#wash)"/>`;
     paths += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${weight}" stroke-linejoin="round"/><circle cx="${x(series.length - 1)}" cy="${y(last(series))}" r="3.7" fill="${color}"/>`;
   }
-  svg.innerHTML = `<defs><linearGradient id="wash" x2="0%" y2="100%"><stop stop-color="#edc281" stop-opacity=".13"/><stop offset="1" stop-color="#edc281" stop-opacity="0"/></linearGradient></defs><g font-size="11" fill="#b4c3cb">${paths}</g><path id="cursor" stroke="#9cabb1" stroke-dasharray="4 4"/>`;
+  svg.innerHTML = `<defs><linearGradient id="wash" x2="0%" y2="100%"><stop stop-color="#edc281" stop-opacity=".13"/><stop offset="1" stop-color="#edc281" stop-opacity="0"/></linearGradient></defs><g font-size="12" fill="#b4c3cb">${paths}</g><path id="cursor" stroke="#9cabb1" stroke-dasharray="4 4"/>`;
   let cursor = dates.length - 1;
   function hide() {
     tip.hidden = true;
@@ -140,7 +140,11 @@ function plot() {
     inspect(
       Math.round(((e.clientX - svg.getBoundingClientRect().left - 42) / (w - 50)) * (dates.length - 1)),
     );
-  svg.onpointerleave = svg.onblur = hide;
+  // A touch pointer leaves immediately after a tap. Keep that date visible.
+  svg.onpointerleave = (e) => {
+    if (e.pointerType === "mouse") hide();
+  };
+  svg.onpointercancel = svg.onblur = hide;
   svg.onkeydown = (e) => {
     if (e.key === "Escape") return hide();
     if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
@@ -203,7 +207,7 @@ function table() {
     .map(
       (
         s,
-      ) => `<tr><th scope="row">${link(stockURL(s), esc(s.name) + " ↗")}<small>${esc(s.market)} · ${esc(s.ticker)}${s.listed ? " · " + date(s.listed) : ""}</small></th>
+      ) => `<tr><th scope="row">${link(stockURL(s), esc(s.name) + " ↗<small>" + esc(s.market) + " · " + esc(s.ticker) + (s.listed ? " · " + date(s.listed) : "") + "</small>")}</th>
     <td>${esc(s.sector)}</td><td data-title="Close">${s.stale ? "Unavailable" : (s.market === "NSE" ? "₹" : "$") + fmt(s.close)}${s.market === "NASDAQ" ? "<small>" + (s.stale ? "Last " : "") + date(s.date) + "</small>" : ""}</td>
     <td data-title="1 day" class="${tone(s.oneDay)}">${pct(s.oneDay)}</td>
     <td data-title="${period}" class="${tone(s.change)}">${pct(s.change)}</td>
@@ -221,7 +225,14 @@ function table() {
     text("more", all ? "Show first 12 ↑" : "View all " + shown.length + " companies ↓");
     more.onclick = () => {
       display(!all);
-      if (all) $("companies").scrollIntoView({ block: "start" });
+      if (all) {
+        $("companies").scrollIntoView({ block: "start" });
+        $("companies").focus({ preventScroll: true });
+      } else {
+        const firstNew = $("rows").children[12];
+        firstNew?.scrollIntoView({ block: "start" });
+        firstNew?.querySelector("a")?.focus({ preventScroll: true });
+      }
     };
   };
   display($("members").checked);
@@ -297,13 +308,18 @@ function quarters() {
       .slice(0, expanded ? rows.length : 4)
       .map(
         ({ label, from, to, returns }) =>
-          `<tr><th scope="row">${label}<small>${date(data.dates[from])} – ${date(data.dates[to])}</small></th>${returns.map((r) => `<td class="${tone(r)}">${pct(r)}</td>`).join("")}</tr>`,
+          `<tr><th scope="row">${label}<small>${date(data.dates[from])} – ${date(data.dates[to])}</small></th>${returns.map((r, i) => `<td data-title="${esc(names[i])}" class="${tone(r)}">${pct(r)}</td>`).join("")}</tr>`,
       )
       .join("");
     $("expand").hidden = rows.length <= 4;
     $("expand").setAttribute("aria-expanded", String(expanded));
     text("expand", expanded ? "Show fewer quarters ↑" : `See all ${rows.length} quarters ↓`);
-    $("expand").onclick = () => render(!expanded);
+    $("expand").onclick = () => {
+      render(!expanded);
+      const target = expanded ? $("quarters") : $("qbody").children[4];
+      target?.scrollIntoView({ block: "start" });
+      $("qbody").closest(".scroll").focus({ preventScroll: true });
+    };
   };
   render(false);
   $("qexport").onclick = () =>
@@ -324,7 +340,8 @@ function focusCompanies(s) {
   $("sort").value = "rank";
   table();
   $("companies").scrollIntoView({ block: "start" });
-  $(s ? "search" : "members").focus({ preventScroll: true });
+  // Jump to the matching result without opening the phone keyboard.
+  (s ? $("rows").querySelector("a") : $("members"))?.focus({ preventScroll: true });
 }
 function newListings() {
   const recent = data.stocks
@@ -390,6 +407,12 @@ function etch() {
 }
 async function init() {
   etch();
+  document.addEventListener("pointerdown", (e) => {
+    if (!$("chart").contains(e.target)) {
+      $("tip").hidden = true;
+      $("cursor")?.removeAttribute("d");
+    }
+  });
   const r = await fetch("./index.json", { cache: "no-cache" });
   if (!r.ok) throw Error("Could not load the index");
   data = await r.json();
@@ -432,6 +455,12 @@ async function init() {
   );
   for (const id of ["sector", "members", "sort"]) $(id).onchange = table;
   $("search").oninput = table;
+  $("search").onkeydown = (e) => {
+    if (e.key !== "Enter" || e.isComposing) return;
+    e.preventDefault();
+    if (shown.length) $("rows").querySelector("a")?.focus();
+    else $("reset").focus();
+  };
   $("benchmark").onchange = performance;
   $("reset").onclick = () => {
     $("search").value = "";

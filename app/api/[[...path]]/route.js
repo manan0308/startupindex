@@ -16,7 +16,7 @@ export async function OPTIONS() {
 
 // Route handler
 export async function GET(request, { params }) {
-  const path = params?.path?.join('/') || '';
+  const path = (await params)?.path?.join('/') || '';
 
   try {
     if (path === 'health') {
@@ -67,7 +67,7 @@ export async function GET(request, { params }) {
 }
 
 export async function POST(request, { params }) {
-  const path = params?.path?.join('/') || '';
+  const path = (await params)?.path?.join('/') || '';
 
   try {
     if (path === 'refresh') {

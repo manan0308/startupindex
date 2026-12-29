@@ -1,21 +1,34 @@
 # India Ventures Index
 
-[Open the dashboard](https://www.mananagarwal.in/ai-tinkering/ventures/)
+**[Open India Ventures Index](https://www.mananagarwal.in/ai-tinkering/ventures/)** · [All apps](https://www.mananagarwal.in/apps/)
 
-I wanted to know what happened to venture-backed companies after listing day. [TRMG’s RainGauge](https://www.therainmaker.in/rain-gauge) inspired me to build an index I could calculate and inspect myself. I use my own catalogue, weights and review dates. No TRMG returns, logos or constituent lists are bundled here.
+How have India’s venture-backed companies performed since going public? Compare a basket of 20 listed stocks with three Nifty indices, see which companies entered or left it and export the underlying history. You can use the dashboard on a phone or computer without an account or installation.
 
-The 28 December 2026 release covers **71 companies** including 68 listed on the NSE and three on Nasdaq. It includes 21 new NSE listings in 2026. The index uses 20 Indian stocks. The bundled history covers **720 NSE sessions** from 1 February 2024 through 28 December 2026. The hosted dashboard checks for newly published closes at 7 am and 7 pm IST and shows the latest verified date.
+## Start here
 
-## Explore the data
+1. **Compare returns.** Pick a period, then select **Nifty 50**, **Nifty 500** or **Nifty Midcap 150**. The chart starts both series at zero for that period. Tap or drag across the chart to inspect a session. With a keyboard, focus the chart and use the arrow keys, Home or End. **Download history** includes each day’s index levels and members.
+2. **Find a company.** Select a recent listing or search for a name or NSE ticker such as `MEESHO`. Choose **View holdings** for the 20 current members. **Export selection** saves every matching row, including those below the first 12. Clear the filters to return to the full list.
+3. **Check the evidence.** Compare returns quarter by quarter using the Indian financial year, which starts in April. Open **Membership history and source files** to see each full review, additions, departures and original reports.
 
-- Choose a period and a benchmark to compare price returns. Move across the chart or focus it and use the left and right arrow keys. Download the daily levels and applicable constituents as CSV.
-- Select a recent listing to find its stock. The listing return starts at its first NSE close. A period return is blank if the stock listed after that period started.
-- Filter by stock, sector or current index membership. The watchlist export contains every match, including rows collapsed on the page.
-- Compare quarters in the Indian financial year and export the table. Expand membership history for all six reviews and dated sources.
+The close date at the top tells you how current the Indian prices are. The hosted dashboard checks for published closes at 7 am and 7 pm IST. Exchange holidays, processing delays and unavailable files can leave the previous verified session on screen.
 
-## Run locally
+## Read the figures
 
-Use Node 20+ and Python 3.10+. The four-file viewer needs no npm dependencies, database, accounts or keys.
+- **Watchlist and index.** The 28 December 2026 snapshot follows 71 companies. It includes 68 NSE listings, 21 of which listed in 2026, and three Nasdaq stocks. At the latest review 54 companies qualified for ranking and 20 entered the index. Each member has a 5% target weight.
+- **Timing.** I rank eligible NSE names by [AMFI’s six-month average market capitalisation](https://www.amfiindia.com/otherdata/categorisation-of-stocks). A ranking applies on the first trading session more than 31 days after the half-year ends. Newly listed stocks may have a price before they have a ranking.
+- **Returns.** IVI began at 100 on 1 February 2024. Each session it moves by the mean price return of its 20 members. A level of 120 represents a 20% return from that base. The selected period can have a different start. Listing returns use the first traded closing price. A dash means data is unavailable for that comparison.
+- **Currencies.** Indian prices are in rupees and average market caps are in ₹ crore. Nasdaq stocks stay outside IVI. They use USD returns through the date on each row. US prices and returns disappear if their latest verified date falls more than five days behind India.
+- **Limitations.** The 720-session history is a reconstruction using a curated list. It has selection bias, assumes daily rebalancing and excludes dividends, fees, taxes and trading costs. Treat it as research. [TRMG’s RainGauge](https://www.therainmaker.in/rain-gauge) inspired the project. The watchlist, methodology and results are independent of TRMG, NSE and AMFI.
+
+Read [Sources and adjustments](scripts/SOURCES.md) for the listing calendar, review dates, ticker changes, split adjustments and source links.
+
+## Privacy
+
+The public app downloads a dated market-data file. Searches, filters, chart selections and CSV generation happen in your browser. The dashboard asks for no holdings, login or broker access. Opening a linked exchange or research site takes you to that provider.
+
+## Run and test the public app
+
+From the repository root, use Node.js 20+ and Python 3.10+. The viewer uses the bundled [market data](dashboard/index.json) and needs no dependency installation, database or keys.
 
 ```sh
 npm test
@@ -23,19 +36,13 @@ npm run build
 npm start
 ```
 
-Open [localhost on port 3000](http://127.0.0.1:3000/). For development, run `npm run dev` to serve the editable `dashboard/` folder. To deploy, copy the four files from `dist/` to a static web directory. The page uses relative paths. The older Next.js project stays separate from the static build.
+Open [localhost on port 3000](http://127.0.0.1:3000/). Use `npm run dev` to serve the editable [dashboard](dashboard/) directly. Tests verify listing dates, membership, delayed rankings, every index level, benchmark coverage, US freshness and corporate actions.
 
-## Method and limitations
+For hosting, build into an empty folder with `node scripts/site.mjs dist`. Serve only the generated HTML, fingerprinted CSS and JavaScript, and `index.json`. Relative paths support subdirectories such as `/ai-tinkering/ventures/`.
 
-- I rank companies with an eligible [AMFI six-month average market capitalisation](https://www.amfiindia.com/otherdata/categorisation-of-stocks). The largest 20 enter on the first NSE session more than 31 days after the ranking period ends. At the latest review, 54 stocks had a ranking. New listings wait until they qualify.
-- IVI begins at 100. Each day’s factor is one plus the mean price return of that day’s members. This assumes daily rebalancing to 5% per stock. The three comparison indices are Nifty 50, Nifty 500 and Nifty Midcap 150.
-- This is a historical reconstruction using a curated universe. It carries selection bias and excludes dividends, fees, taxes and trading costs. The series is independent of TRMG, NSE and AMFI. It is intended for research.
-- US stocks stay outside IVI. Returns use USD closing prices through each dated US session. Prices and returns are hidden when the US close is more than five calendar days behind the NSE close. Indian index calculations can continue during an outage using the previously verified US history.
-- [Sources and adjustments](scripts/SOURCES.md) document the reviewed companies, listing calendar, ticker changes, split factors and source URLs.
+## Refresh the market data
 
-## Refresh the data
-
-The first build retrieves exchange histories. A checkpoint allows later runs to collect newly published records.
+Use the Python dependencies only when collecting new closes. The first run downloads exchange archives and stores a local checkpoint. Subsequent runs reuse verified records.
 
 ```sh
 python3 -m venv .venv
@@ -45,6 +52,10 @@ npm test
 npm run build
 ```
 
-For a fixed end date, replace `--latest` with `--through 2026-12-28`. With complete cached records, pass `--offline` to recheck the data without network traffic. Keep the cache private. Verify the output before replacing a production release.
+Use `--through 2026-12-28` instead of `--latest` to reproduce the bundled end date. Use `--offline` with complete cached inputs to check a build without network requests. Keep the cache outside the public web directory and verify the dates before publishing.
 
-Review new listings and corporate actions and add each published half-year AMFI workbook URL to `scripts/amfi.json` before the February or August review. The next review requires the December 2026 file when published. Changes to the catalogue require a fresh history rebuild. Investigate missing files or discontinuities before publishing.
+New listings and corporate actions require review. A changed catalogue needs a fresh history rebuild. Add each published half-year workbook to [amfi.json](scripts/amfi.json) before the February or August review. The next review requires the December 2026 file. Investigate missing records and unexplained price jumps before updating the site.
+
+### Earlier Next.js project
+
+The older [Next.js app](app/) and MongoDB routes remain for development history. They contain generated historical series and database write paths. The public viewer uses none of these components. For an isolated compile check with Node.js 22.12+ run `npm ci`, `npm audit` and `npm run next:build`. Keep the legacy server and any database credentials private.

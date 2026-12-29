@@ -26,7 +26,7 @@
         <nav>
           <a href="#performance">Performance</a><a href="#companies">Companies</a
           ><a href="#quarters">Quarters</a><a href="#method">Method</a
-          ><a href="https://github.com/manan0308/startupindex">GitHub ↗</a>
+          ><a data-standalone-nav href="https://github.com/manan0308/startupindex">GitHub ↗</a>
         </nav>
       </header>
       <div class="wrap mast">
@@ -74,12 +74,12 @@
                 id="chart"
                 tabindex="0"
                 role="img"
-                aria-label="Cumulative price returns. Use the arrow keys to inspect each session."
+                aria-label="Cumulative price returns from the start date. Use the arrow keys to inspect each session."
               ></svg>
               <div id="tip" role="status" hidden></div>
             </div>
             <div class="pair fine">
-              <span>Price returns from the selected start date</span
+              <span>Tap or use arrow keys to inspect a session</span
               ><button id="history" class="text-link">Download history ↓</button>
             </div>
           </div>
@@ -109,7 +109,7 @@
         </div>
         <div class="listings" id="recent"></div>
       </section>
-      <section id="companies">
+      <section id="companies" tabindex="-1" aria-label="Listed companies">
         <div class="pair">
           <div>
             <span class="label" id="count" aria-live="polite"></span>
@@ -120,7 +120,7 @@
         <div class="filters">
           <input
             id="search"
-            type="search"
+            type="search" enterkeyhint="search" autocapitalize="none" autocomplete="off" spellcheck="false"
             placeholder="Search name or ticker"
             aria-label="Search name or ticker"
           />
@@ -174,7 +174,7 @@
             <tbody id="qbody"></tbody>
           </table>
         </div>
-        <button id="expand" class="text-link"></button>
+        <button id="expand" aria-controls="qbody" class="text-link"></button>
       </section>
       <section id="method">
         <span class="label">Research notes</span>
