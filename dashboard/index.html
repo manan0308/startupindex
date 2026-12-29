@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore 46 listed venture-backed companies, a 20-stock Indian equity index and NSE benchmarks.">
+<title>India Ventures Index · Manan Agarwal</title>
+<link rel="stylesheet" href="./style.css">
+<script data-cfasync="false" type="module" src="./app.js"></script>
+</head>
+<body>
+<main>
+<header><a href="https://www.mananagarwal.in/ai-tinkering/" class="brand"><svg viewBox="0 0 28 25" width="28" height="25" aria-hidden="true"><path fill="currentColor" d="M1 1h6v23H1zm20 0h6v23h-6zM8 1h4l2 12L16 1h4l-4 23h-4z"/></svg>Manan Agarwal</a>
+<nav><a href="#companies">Companies</a><a href="#method">Method</a><a href="https://github.com/manan0308/startupindex" rel="noopener" target="_blank">GitHub ↗</a></nav></header>
+<div class="intro"><div><h1>India Ventures Index</h1><p>An independent, equal-weight basket of 20 Indian venture-backed stocks.</p></div><div id="asof">Loading closes…</div></div>
+<noscript>Enable JavaScript to calculate the index comparisons in your browser.</noscript>
+<div id="content" hidden>
+<section class="layout">
+<article class="performance">
+<div class="between"><h2>Performance</h2><div class="periods" aria-label="Return period">
+<button data-period="1M">1M</button><button data-period="3M">3M</button><button data-period="6M">6M</button><button data-period="YTD">YTD</button><button data-period="1Y">1Y</button></div></div>
+<div class="numbers">
+<div><span>Index level</span><strong id="level"></strong></div>
+<div><span id="ivi-label">IVI return</span><strong id="ivi-return"></strong></div>
+<div><span>Benchmark</span><strong id="bench-return"></strong></div>
+<div><span>Difference</span><strong id="spread"></strong></div>
+</div>
+<div id="chartbox"><svg id="chart" role="img" aria-label="India Ventures Index and selected benchmark, cumulative percentage change"></svg><div id="tip" hidden></div></div>
+<div class="legend"><span><i class="ivi"></i>IVI</span><label><i class="ref"></i><select id="benchmark" aria-label="Select benchmark"></select></label><span id="window"></span></div>
+</article>
+<article class="composition">
+<h2>Inside the index</h2><p>20 holdings · 5% target each</p>
+<div id="sectors"></div>
+<div class="breadth"><span>Advancing at close</span><b id="breadth"></b></div>
+<div class="breadth"><span>Max drawdown</span><b id="drawdown"></b></div>
+</article>
+</section>
+<section id="companies">
+<div class="between"><div><h2>Company watchlist</h2><p id="count"></p></div><button id="export">↓ Export CSV</button></div>
+<div class="filters"><input id="search" type="search" placeholder="Search company or ticker" aria-label="Search by company or ticker"><select id="sector" aria-label="Filter by sector"><option value="">All sectors</option></select>
+<select id="sort" aria-label="Sort stocks"><option value="rank">Market cap ↓</option><option value="return">Period return ↓</option><option value="bottom">Period return ↑</option><option value="day">Daily change ↓</option><option value="name">Company A–Z</option></select>
+<label><input id="members" type="checkbox">Index members only</label>
+<button id="reset">Clear filters</button></div>
+<table><thead><tr><th>Company</th><th>Sector</th><th>Close</th><th>1 day</th><th id="return-label">1 year</th><th>Avg cap (₹ cr)</th><th>IVI weight</th></tr></thead><tbody id="rows"></tbody></table>
+<p id="empty" hidden>No matching companies. Try another sector or clear the filters.</p>
+<p class="note">The cap column shows average market value for January–June 2026. Each company links to its exchange. US stocks show USD returns and sit outside the Indian index.</p>
+</section>
+<section id="method"><h2>How I calculate IVI</h2>
+<div class="about">
+<div><h3>Which companies qualify?</h3><p>I track 46 companies in seven sectors. I rank the 43 NSE names by their six-month average market capitalisation from AMFI and use the largest 20. The three Nasdaq names stay on the watchlist. The curated universe introduces selection bias.</p></div>
+<div><h3>How does it move?</h3><p>IVI starts at 100 on 24 December 2025. Each session I multiply the previous level by one plus the mean close-to-close return of that day’s 20 holdings. Daily equal weights are theoretical. The price series excludes dividends, trading costs and taxes.</p></div>
+<div><h3>When does membership change?</h3><p>I apply each AMFI ranking after a 31-day delay, starting with the next NSE session. The history is a reconstruction. This is my research index, independent of NSE and AMFI, and carries no investment recommendation.</p></div></div>
+<details><summary>Membership changes and source files</summary><div id="reviews"></div><p id="sources"></p></details>
+</section>
+</div>
+<footer>India Ventures Index · Manan Agarwal <a href="#">Back to top ↑</a></footer>
+</main>
+</body>
+</html>

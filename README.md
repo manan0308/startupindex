@@ -1,159 +1,45 @@
-# India Ventures Index (IVI) Dashboard
+# India Ventures Index
 
-A production-quality live dashboard tracking 46 VC-backed, publicly traded Indian companies across 7 verticals.
+[Open the dashboard](https://www.mananagarwal.in/ai-tinkering/ventures/)
 
-![Dashboard Preview](https://img.shields.io/badge/Live%20Data-Yahoo%20Finance-blue)
-![Dark Mode](https://img.shields.io/badge/Dark%20Mode-Supported-green)
+Track 46 listed companies in seven sectors. Compare an independently calculated 20-stock Indian basket with the Nifty 50, Nifty 500 and Nifty Midcap 150. Explore each holding, filter the watchlist, inspect historical membership or export the visible rows as CSV.
 
-## Features
+The bundled snapshot covers 249 NSE sessions from 24 December 2025 to 28 December 2026. Prices are end-of-day snapshots. The dashboard shows the observation date and links to the underlying sources.
 
-- **Live Market Data**: Real-time prices from Yahoo Finance API
-- **Dark Mode**: Full dark/light theme support
-- **Company Logos**: Auto-fetched from Clearbit
-- **5 Dashboard Pages**: Overview, Universe, Performance, Valuation, Methodology
-- **Index Calculation**: Equal-weighted, computed live from market data
-- **Responsive Design**: Works on desktop, tablet, and mobile
+## Run locally
 
-## Tech Stack
+Use Node 20+ and Python 3.10+. The public app runs without an npm install, database, account or API key.
 
-- **Frontend**: Next.js 14, React 18, TailwindCSS, shadcn/ui
-- **Charts**: Recharts
-- **Icons**: Lucide React
-- **Theme**: next-themes
-- **Data**: Yahoo Finance API
-- **Database**: MongoDB (for caching and snapshots)
-- **Font**: Inter (via next/font)
-
-## Index Methodology
-
-The India Ventures Index (IVI) is a rules-based, equal-weight index:
-
-- **Inception**: January 2, 2023 (Base value = 100)
-- **Constituents**: Top 20 companies by market cap
-- **Universe**: 46 VC-backed, tech-enabled companies
-- **Rebalancing**: Assessed daily (excluding weekends)
-- **Calculation**: Equal-weighted average of normalized prices
-
-```
-Index = 100 × Average(Price_today / Price_base) for each constituent
+```sh
+npm test
+npm run build
+npm start
 ```
 
-## Companies by Vertical (46 total)
+Open [localhost on port 3000](http://127.0.0.1:3000/). For development, `npm run dev` serves the editable `dashboard/` directory.
 
-### Platforms (12)
-Zomato, TBO Tek, Swiggy, CarTrade, PB Fintech, Zinka, Nykaa, ixigo, MakeMyTrip, Yatra, Urban Company, FirstCry
+To deploy, copy only the four files from `dist/` to a static web directory. Relative URLs work beneath a path prefix such as `/ai-tinkering/ventures/`. To target an existing deployment directory directly, run `node scripts/site.mjs path/to/output`. The older Next.js implementation in `app/` is retained for reference and excluded from production.
 
-### Consumer Brands (10)
-Lenskart, IndiGo, Physics Wallah, Go Fashion, Ather Energy, Sula Vineyards, Ola Electric, Bikaji Foods, Honasa, Bluestone
+## Calculation and limitations
 
-### Fintech (5)
-Groww, Paytm, Pine Labs, Zaggle, MobiKwik
+- The curated universe in `scripts/companies.json` contains 43 NSE stocks and three Nasdaq stocks. The US stocks stay on the watchlist with USD returns measured using the most recent US close on or before each comparison date. There is no FX conversion.
+- Each review ranks the Indian universe by [AMFI six-month average market capitalisation](https://www.amfiindia.com/otherdata/categorisation-of-stocks). The 20 largest names enter the basket. Each ranking is used on the first NSE session more than 31 days after the reporting period ends. The latest ranking in this snapshot covers January through June 2026.
+- The basket starts at 100 on 24 December 2025. Each subsequent level is the prior level times one plus the mean of the 20 members’ close-to-close returns. This assumes daily rebalancing to 5% each. The chart compares price returns from the last trading close on or before the selected starting date.
+- Equity and index closes come from [NSE daily reports](https://www.nseindia.com/all-reports). US closes come from [Nasdaq historical quotes](https://www.nasdaq.com/market-activity/stocks/frsh/historical). The page links directly to the dated exchange reports and company records.
+- This reconstructed research series has selection bias and excludes dividends, transaction costs and taxes. It is independent of NSE and AMFI. The results carry no investment recommendation.
 
-### B2B (8)
-Delhivery, IndiaMART, Awfis, Medi Assist, ideaForge, IndiQube, Tracxn, Home First Finance
+## Refresh the snapshot
 
-### BFSI (5)
-Go Digit, Aadhar Housing, Five Star Finance, India Shelter, Northern Arc
+Choose a completed NSE trading date. First-time downloads cover all sessions from inception. Subsequent runs reuse the local cache.
 
-### Software (4)
-Freshworks, MapmyIndia, RateGain, Unicommerce
-
-### Others (2)
-Info Edge, Nazara
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- MongoDB (local or Atlas)
-- Yarn package manager
-
-### Installation
-
-```bash
-# Clone the repository
-git clone <repository-url>
-cd app
-
-# Install dependencies
-yarn install
-
-# Set up environment variables
-cp .env.example .env
-# Edit .env with your configuration
-
-# Run development server
-yarn dev
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python scripts/build.py --through 2026-12-28
+npm test
+npm run build
 ```
 
-### Environment Variables
+For a repeat build with complete downloaded files in `.cache/`, use `.venv/bin/python scripts/build.py --offline`. The loader checks ISINs, continuity of previous closes, benchmark coverage and Nasdaq freshness. Investigate any missing session, symbol change or corporate action before updating the series. Source availability and provider terms apply.
 
-```env
-MONGO_URL=mongodb://localhost:27017
-DB_NAME=india_ventures_index
-NEXT_PUBLIC_BASE_URL=http://localhost:3000
-```
-
-## API Endpoints
-
-| Endpoint | Method | Description |
-|----------|--------|-------------|
-| `/api/health` | GET | Health check |
-| `/api/overview` | GET | Dashboard overview with live prices |
-| `/api/universe` | GET | All 46 companies by vertical |
-| `/api/performance` | GET | Performance metrics vs benchmarks |
-| `/api/valuation` | GET | Valuation comparisons |
-| `/api/company/:id` | GET | Individual company details |
-| `/api/refresh` | POST | Force refresh all data |
-| `/api/config` | GET | Index configuration |
-
-## Data Flow
-
-1. **Live Prices**: Fetched from Yahoo Finance API
-2. **Caching**: Prices cached in MongoDB for 60 minutes
-3. **Index Calculation**: Computed from current constituent prices
-4. **Daily Snapshots**: Stored for historical tracking
-5. **Benchmarks**: S&P 500, NASDAQ, NIFTY 50, BSE Midcap
-
-## Dark Mode
-
-The dashboard supports system preference detection and manual toggle:
-- Light mode (default for light system preference)
-- Dark mode (default for dark system preference)
-- Toggle available in header
-
-## Deployment
-
-### Emergent Platform
-
-Already configured for Emergent deployment. Simply push to deploy.
-
-### Vercel
-
-```bash
-npm i -g vercel
-vercel
-```
-
-### Environment Setup
-
-1. Set up MongoDB Atlas or local MongoDB
-2. Configure environment variables
-3. Data auto-initializes on first request
-
-## Rate Limits
-
-Yahoo Finance API has rate limits. The dashboard:
-- Caches data for 60 minutes
-- Batches requests (5 at a time)
-- Includes delays between batches
-- Handles failures gracefully
-
-## Disclaimer
-
-This index is an informational and analytical construct designed for educational and research purposes only. It is not investible and should not be construed as investment advice. Past performance is not indicative of future results.
-
-## License
-
-MIT License
+When adding a new half-year, add the published AMFI spreadsheet URL to `scripts/amfi.json` and update the market-cap note in `dashboard/index.html`. Maintain special weekend sessions in `scripts/prices.py`. Review the new date, source links and membership before publishing the new build.

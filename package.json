@@ -3,11 +3,15 @@
     "version": "0.1.0",
     "private": true,
     "scripts": {
-        "dev": "NODE_OPTIONS='--max-old-space-size=512' next dev --hostname 0.0.0.0 --port 3000",
-        "dev:no-reload": "next dev --hostname 0.0.0.0 --port 3000",
-        "dev:webpack": "next dev --hostname 0.0.0.0 --port 3000",
-        "build": "next build",
-        "start": "next start"
+        "dev": "python3 -m http.server 3000 --bind 127.0.0.1 --directory dashboard",
+        "build": "node scripts/site.mjs",
+        "start": "python3 -m http.server 3000 --bind 127.0.0.1 --directory dist",
+        "test": "node --test tests/dashboard.test.mjs",
+        "next:dev": "NODE_OPTIONS='--max-old-space-size=512' next dev --hostname 0.0.0.0 --port 3000",
+        "next:dev:no-reload": "next dev --hostname 0.0.0.0 --port 3000",
+        "next:dev:webpack": "next dev --hostname 0.0.0.0 --port 3000",
+        "next:build": "next build",
+        "next:start": "next start"
     },
     "dependencies": {
         "@hookform/resolvers": "^5.1.1",
