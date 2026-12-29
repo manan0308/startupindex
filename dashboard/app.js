@@ -11,7 +11,7 @@ const date = (d) =>
     month: "short",
     year: "numeric",
   });
-const pct = (n) => (n > 0 ? "+" : "") + fmt(n * 100) + "%";
+const pct = (n) => (!Number.isFinite(n) ? "—" : (n > 0 ? "+" : "") + fmt(n * 100) + "%");
 const tone = (n) => (n > 0 ? "positive" : n < 0 ? "negative" : "");
 const esc = (s) =>
   String(s)
@@ -32,6 +32,7 @@ let data,
   graph;
 
 function periodStart() {
+  if (period === "All") return 0;
   const end = new Date(data.dates.at(-1) + "T00:00:00Z");
   if (period === "YTD") end.setUTCMonth(0, 0);
   else {
@@ -46,12 +47,17 @@ function periodStart() {
     data.dates.findLastIndex((d) => d <= end.toISOString().slice(0, 10)),
   );
 }
+
+const last = (xs) => xs.at(-1);
+const keys = () => Object.keys(data.bench);
+const values = () => [data.levels, ...Object.values(data.bench)];
+const fraction = (v, i, j = v.length - 1) => v[j] / v[i] - 1;
 function performance() {
   start = periodStart();
-  const dates = data.dates.slice(start);
   const bench = $("benchmark").value;
-  const [model, ref] = [data.levels, data.bench[bench]].map((values) =>
-    values.slice(start).map((n) => n / values[start] - 1),
+  const dates = data.dates.slice(start);
+  const [model, ref] = [data.levels, data.bench[bench]].map((series) =>
+    series.slice(start).map((n) => n / series[start] - 1),
   );
   let peak = 1,
     dd = 0;
@@ -59,134 +65,128 @@ function performance() {
     peak = Math.max(peak, 1 + x);
     dd = Math.min(dd, (1 + x) / peak - 1);
   }
-  const a = model.at(-1),
-    b = ref.at(-1);
-  text("window", date(dates[0]) + " – " + date(dates.at(-1)));
-  text("level", fmt(data.levels.at(-1)));
-  text("ivi-label", "IVI · " + period);
-  text("ivi-return", pct(a));
-  $("ivi-return").className = tone(a);
-  text("bench-return", pct(b));
-  $("bench-return").className = tone(b);
-  text("spread", (a > b ? "+" : "") + fmt((a - b) * 100) + " pp");
-  $("spread").className = tone(a - b);
+  const spread = last(model) - last(ref);
+  text("window", date(dates[0]) + " – " + date(last(dates)));
   text("drawdown", pct(dd));
+  text("ddperiod", period);
+  text("relative", "vs " + bench + " · " + period);
+  text("spread", (spread > 0 ? "+" : "") + fmt(spread * 100) + " pp");
   text("return-label", period);
   document
     .querySelectorAll("[data-period]")
-    .forEach((el) => el.setAttribute("aria-pressed", String(el.dataset.period === period)));
+    .forEach((btn) => btn.setAttribute("aria-pressed", String(period === btn.dataset.period)));
+  for (const [i, el] of [...$("cards").children].entries()) {
+    const name = i ? keys()[i - 1] : "India Ventures Index";
+    el.innerHTML = `<span>${esc(name)}</span><strong>${pct(fraction(values()[i], start))}</strong>`;
+    if (i) el.setAttribute("aria-pressed", String(name === bench));
+  }
   graph = { dates, model, ref, bench };
   plot();
   table();
 }
-
 function plot() {
   if (!graph) return;
-  const { dates, model, ref, bench } = graph;
-  const svg = $("chart"),
-    w = svg.clientWidth,
+  const { dates, model, ref, bench } = graph,
+    svg = $("chart"),
+    tip = $("tip");
+  const w = svg.clientWidth,
     h = svg.clientHeight;
+  if (w < 100 || h < 65) return;
   const low = Math.min(...model, ...ref),
     high = Math.max(...model, ...ref);
-  const step = [0.005, 0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.5, 1].find((v) => v >= (high - low) / 5) || 1;
+  const step =
+    [0.005, 0.01, 0.02, 0.025, 0.05, 0.1, 0.2, 0.25, 0.5, 1, 2, 5].find((v) => v >= (high - low) / 5) ||
+    5;
   const min = Math.floor(low / step) * step,
-    max = Math.ceil(high / step) * step;
-  const x = (i) => 43 + ((w - 50) * i) / (dates.length - 1);
-  const y = (v) => 12 + ((h - 43) * (max - v)) / Math.max(0.001, max - min);
+    max = Math.max(min + step, Math.ceil(high / step) * step);
+  const x = (i) => 42 + ((w - 50) * i) / (dates.length - 1),
+    y = (v) => 13 + ((h - 44) * (max - v)) / (max - min);
   let paths = "";
   for (let i = 0; i <= Math.round((max - min) / step); i++) {
     const v = min + i * step;
-    paths +=
-      '<path d="M43 ' +
-      y(v) +
-      " H" +
-      (w - 7) +
-      '" stroke="' +
-      (Math.abs(v) < 0.0001 ? "#aebdd2" : "#e7ebf1") +
-      '"/><text x="37" y="' +
-      (y(v) + 4) +
-      '" text-anchor="end">' +
-      Number((100 * v).toFixed(1)) +
-      "%</text>";
+    paths += `<path d="M42 ${y(v)}H${w - 8}" stroke="${Math.abs(v) < 0.00001 ? "#697780" : "#ffffff1c"}"/><text x="35" y="${y(v) + 4}" text-anchor="end">${+(v * 100).toFixed(1)}%</text>`;
   }
-  const count = w > 500 ? 5 : 2;
+  const count = Math.max(2, Math.min(7, Math.floor((w - 50) / 110)));
   for (let i = 0; i <= count; i++) {
     const j = Math.round((i * (dates.length - 1)) / count);
-    const label =
-      period === "1M" || period === "3M" ? date(dates[j]).slice(0, 6) : date(dates[j]).slice(3);
-    paths +=
-      '<text x="' +
-      x(j) +
-      '" y="' +
-      (h - 6) +
-      '" text-anchor="' +
-      (i === 0 ? "start" : i === count ? "end" : "middle") +
-      '">' +
-      label +
-      "</text>";
+    const label = dates.length < 122 ? date(dates[j]).slice(0, 6) : date(dates[j]).slice(3);
+    paths += `<text x="${x(j)}" y="${h - 5}" text-anchor="${!i ? "start" : i === count ? "end" : "middle"}">${label}</text>`;
   }
-  for (const [s, color, weight] of [
-    [ref, "#cd6322", 1.8],
-    [model, "#3248b5", 2.5],
+  for (const [series, color, weight] of [
+    [ref, "#aacbd8", 1.65],
+    [model, "#edc281", 2.4],
   ]) {
-    const line = s.map((v, i) => (i ? "L" : "M") + x(i).toFixed(2) + " " + y(v).toFixed(2)).join(" ");
-    paths +=
-      '<path d="' +
-      line +
-      '" fill="none" stroke="' +
-      color +
-      '" stroke-width="' +
-      weight +
-      '" stroke-linejoin="round"/><circle cx="' +
-      x(s.length - 1) +
-      '" cy="' +
-      y(s.at(-1)) +
-      '" r="3" fill="' +
-      color +
-      '"/>';
+    const d = series.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(2)} ${y(v).toFixed(2)}`).join(" ");
+    if (series === model) paths += `<path d="${d} V${h - 31}H42Z" fill="url(#wash)"/>`;
+    paths += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${weight}" stroke-linejoin="round"/><circle cx="${x(series.length - 1)}" cy="${y(last(series))}" r="3.7" fill="${color}"/>`;
   }
-  svg.innerHTML =
-    '<g font-size="11" fill="#546880">' +
-    paths +
-    '</g><path id="cursor" stroke="#94a5bc" stroke-dasharray="4 4"/>';
-  $("tip").hidden = true;
-  svg.onpointermove = (e) => {
-    const j = Math.max(
-      0,
-      Math.min(dates.length - 1, Math.round(((e.offsetX - 43) / (w - 50)) * (dates.length - 1))),
-    );
-    const tip = $("tip");
-    tip.innerHTML = date(dates[j]) + "<br>IVI " + pct(model[j]) + "<br>" + esc(bench) + " " + pct(ref[j]);
-    tip.hidden = false;
-    tip.style.left = Math.max(0, Math.min(w - tip.offsetWidth, x(j) + 8)) + "px";
-    $("cursor").setAttribute("d", "M" + x(j) + " 0 V" + (h - 28));
-  };
-  svg.onpointerleave = () => {
-    $("tip").hidden = true;
+  svg.innerHTML = `<defs><linearGradient id="wash" x2="0%" y2="100%"><stop stop-color="#edc281" stop-opacity=".13"/><stop offset="1" stop-color="#edc281" stop-opacity="0"/></linearGradient></defs><g font-size="11" fill="#b4c3cb">${paths}</g><path id="cursor" stroke="#9cabb1" stroke-dasharray="4 4"/>`;
+  let cursor = dates.length - 1;
+  function hide() {
+    tip.hidden = true;
     $("cursor").removeAttribute("d");
+  }
+  function inspect(pos) {
+    const j = (cursor = Math.max(0, Math.min(dates.length - 1, pos)));
+    tip.innerHTML = `<strong>${date(dates[j])}</strong><br>IVI ${pct(model[j])}<br>${esc(bench)} ${pct(ref[j])}`;
+    tip.hidden = false;
+    tip.style.left =
+      Math.max(0, Math.min(w - tip.offsetWidth, x(j) + (x(j) > w * 0.5 ? -tip.offsetWidth - 10 : 10))) +
+      "px";
+    $("cursor").setAttribute("d", `M${x(j)} 0 V${h - 27}`);
+  }
+  hide();
+  svg.onpointermove = svg.onpointerdown = (e) =>
+    inspect(
+      Math.round(((e.clientX - svg.getBoundingClientRect().left - 42) / (w - 50)) * (dates.length - 1)),
+    );
+  svg.onpointerleave = svg.onblur = hide;
+  svg.onkeydown = (e) => {
+    if (e.key === "Escape") return hide();
+    if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) {
+      e.preventDefault();
+      inspect({ ArrowLeft: cursor - 1, ArrowRight: cursor + 1, Home: 0, End: dates.length - 1 }[e.key]);
+    }
   };
 }
+function change(s, from) {
+  if (s.start > data.dates[from]) return null;
+  if (!s.moves) return s.returns[from];
+  const moves = s.moves.slice(from + 1);
+  if (moves.some((v) => !Number.isFinite(v))) return null;
+  return moves.reduce((v, r) => v * (1 + r), 1) - 1;
+}
 function table() {
-  const query = $("search").value.trim().toLowerCase(),
+  const search = $("search").value.trim().toLowerCase(),
     sector = $("sector").value;
+  const order =
+    (key, asc = false) =>
+    (a, b) =>
+      a[key] == null
+        ? b[key] == null
+          ? 0
+          : 1
+        : b[key] == null
+          ? -1
+          : (asc ? 1 : -1) * (a[key] - b[key]);
   const sort = {
-    rank: (a, b) => (b.cap || 0) - (a.cap || 0),
-    return: (a, b) => b.change - a.change,
-    bottom: (a, b) => a.change - b.change,
-    day: (a, b) => b.oneDay - a.oneDay,
+    rank: order("cap"),
+    return: order("change"),
+    bottom: order("change", true),
+    day: order("oneDay"),
     name: (a, b) => a.name.localeCompare(b.name),
+    new: (a, b) => (b.listed || "").localeCompare(a.listed || ""),
   };
   shown = data.stocks
     .filter(
       (s) =>
         (!$("members").checked || s.member) &&
         (!sector || s.sector === sector) &&
-        (s.name + " " + s.ticker).toLowerCase().includes(query),
+        (s.name + " " + s.ticker).toLowerCase().includes(search),
     )
-    .map((s) => ({
-      ...s,
-      change: s.moves ? s.moves.slice(start + 1).reduce((v, r) => v * (1 + r), 1) - 1 : s.returns[start],
-    }))
+    .map((s) =>
+      s.stale ? { ...s, change: null, close: null, oneDay: null } : { ...s, change: change(s, start) },
+    )
     .sort(sort[$("sort").value]);
   text(
     "count",
@@ -195,145 +195,234 @@ function table() {
       data.stocks.length +
       " companies · " +
       shown.filter((s) => s.member).length +
-      " index members",
+      " in IVI",
   );
-  $("empty").hidden = shown.length > 0;
+  $("empty").hidden = !!shown.length;
   $("export").disabled = !shown.length;
   $("rows").innerHTML = shown
     .map(
-      (s) =>
-        '<tr><th scope="row">' +
-        link(stockURL(s), esc(s.name) + " ↗") +
-        "<small>" +
-        s.market +
-        " · " +
-        esc(s.ticker) +
-        "</small></th><td>" +
-        esc(s.sector) +
-        '</td><td data-title="Close">' +
-        (s.market === "NSE" ? "₹" : "$") +
-        fmt(s.close) +
-        '</td><td data-title="1 day" class="' +
-        tone(s.oneDay) +
-        '">' +
-        pct(s.oneDay) +
-        '</td><td data-title="' +
-        period +
-        '" class="' +
-        tone(s.change) +
-        '">' +
-        pct(s.change) +
-        '</td><td data-title="Avg cap (₹ cr)">' +
-        (s.cap ? fmt(s.cap, 0) : "—") +
-        '</td><td data-title="IVI weight">' +
-        (s.member ? "<strong>5%</strong>" : "—") +
-        "</td></tr>",
+      (
+        s,
+      ) => `<tr><th scope="row">${link(stockURL(s), esc(s.name) + " ↗")}<small>${esc(s.market)} · ${esc(s.ticker)}${s.listed ? " · " + date(s.listed) : ""}</small></th>
+    <td>${esc(s.sector)}</td><td data-title="Close">${s.stale ? "Unavailable" : (s.market === "NSE" ? "₹" : "$") + fmt(s.close)}${s.market === "NASDAQ" ? "<small>" + (s.stale ? "Last " : "") + date(s.date) + "</small>" : ""}</td>
+    <td data-title="1 day" class="${tone(s.oneDay)}">${pct(s.oneDay)}</td>
+    <td data-title="${period}" class="${tone(s.change)}">${pct(s.change)}</td>
+    <td data-title="Avg cap (₹ cr)">${s.cap ? fmt(s.cap, 0) : "—"}</td>
+    <td data-title="IVI weight">${s.member ? "<strong>5%</strong>" : "—"}</td></tr>`,
     )
     .join("");
+  const more = $("more");
+  more.hidden = shown.length <= 12;
+  const display = (all) => {
+    [...$("rows").children].forEach((row, i) => {
+      row.hidden = !all && i >= 12;
+    });
+    more.setAttribute("aria-expanded", String(all));
+    text("more", all ? "Show first 12 ↑" : "View all " + shown.length + " companies ↓");
+    more.onclick = () => {
+      display(!all);
+      if (all) $("companies").scrollIntoView({ block: "start" });
+    };
+  };
+  display($("members").checked);
 }
+function csv(label, rows) {
+  const content = rows
+    .map((row) => row.map((x) => '"' + String(x ?? "").replaceAll('"', '""') + '"').join(","))
+    .join("\r\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff", content], { type: "text/csv;charset=utf-8" }));
+  a.download = `IVI-${label}-${last(data.dates)}.csv`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const asPct = (n) => (Number.isFinite(n) ? (n * 100).toFixed(4) : "");
 function download() {
-  const csv = [
+  csv("watchlist-" + period, [
     [
       "Company",
       "Ticker",
       "Market",
       "Sector",
+      "NSE listing",
       "Close date",
       "Currency",
       "Close",
       "1D %",
       period + " %",
-      "Start date",
+      "Period start",
       "Average cap INR crore",
       "Cap period ended",
       "IVI weight %",
+      "Price status",
     ],
     ...shown.map((s) => [
       s.name,
       s.ticker,
       s.market,
       s.sector,
+      s.listed,
       s.date,
       s.market === "NSE" ? "INR" : "USD",
       s.close,
-      (s.oneDay * 100).toFixed(4),
-      (s.change * 100).toFixed(4),
+      asPct(s.oneDay),
+      asPct(s.change),
       data.dates[start],
-      s.cap ?? "",
-      s.cap ? data.reviews.at(-1).period : "",
+      s.cap,
+      s.cap ? last(data.reviews).period : "",
       s.member ? 5 : 0,
+      s.stale ? "Unavailable" : "Verified close",
     ]),
-  ];
-  const blob = new Blob(
-    [
-      "\ufeff",
-      csv
-        .map((row) => row.map((c) => '"' + String(c).replaceAll('"', '""') + '"').join(","))
-        .join("\r\n"),
-    ],
-    { type: "text/csv;charset=utf-8" },
+  ]);
+}
+
+function quarters() {
+  const grouped = new Map();
+  data.dates.forEach((d, i) => {
+    const month = +d.slice(5, 7),
+      fy = +d.slice(0, 4) + (month >= 4 ? 1 : 0);
+    const label = `Q${((Math.floor((month - 1) / 3) + 3) % 4) + 1} FY${String(fy).slice(-2)}`;
+    const entry = grouped.get(label) ?? { label, from: Math.max(0, i - 1) };
+    entry.to = i;
+    grouped.set(label, entry);
+  });
+  const rows = [...grouped.values()]
+    .reverse()
+    .map((q) => ({ ...q, returns: values().map((v) => fraction(v, q.from, q.to)) }));
+  const names = ["IVI", ...keys()];
+  $("qhead").innerHTML =
+    "<tr><th>Quarter · NSE dates</th>" + names.map((n) => "<th>" + esc(n) + "</th>").join("") + "</tr>";
+  const render = (expanded) => {
+    $("qbody").innerHTML = rows
+      .slice(0, expanded ? rows.length : 4)
+      .map(
+        ({ label, from, to, returns }) =>
+          `<tr><th scope="row">${label}<small>${date(data.dates[from])} – ${date(data.dates[to])}</small></th>${returns.map((r) => `<td class="${tone(r)}">${pct(r)}</td>`).join("")}</tr>`,
+      )
+      .join("");
+    $("expand").hidden = rows.length <= 4;
+    $("expand").setAttribute("aria-expanded", String(expanded));
+    text("expand", expanded ? "Show fewer quarters ↑" : `See all ${rows.length} quarters ↓`);
+    $("expand").onclick = () => render(!expanded);
+  };
+  render(false);
+  $("qexport").onclick = () =>
+    csv("quarters", [
+      ["Fiscal quarter", "From close", "To close", ...names.map((n) => n + " %")],
+      ...rows.map(({ label, from, to, returns }) => [
+        label,
+        data.dates[from],
+        data.dates[to],
+        ...returns.map(asPct),
+      ]),
+    ]);
+}
+function focusCompanies(s) {
+  $("search").value = s?.ticker ?? "";
+  $("members").checked = !s;
+  $("sector").value = "";
+  $("sort").value = "rank";
+  table();
+  $("companies").scrollIntoView({ block: "start" });
+  $(s ? "search" : "members").focus({ preventScroll: true });
+}
+function newListings() {
+  const recent = data.stocks
+    .filter((s) => s.listed && s.listed === s.start)
+    .sort((a, b) => b.listed.localeCompare(a.listed))
+    .slice(0, 4);
+  $("listings").hidden = !recent.length;
+  for (const s of recent) {
+    const b = document.createElement("button"),
+      r = change(s, data.dates.indexOf(s.listed));
+    b.innerHTML = `<span>${date(s.listed)} ↘</span><strong>${esc(s.name)}</strong><b class="${tone(r)}">${pct(r)}</b>`;
+    b.onclick = () => focusCompanies(s);
+    $("recent").append(b);
+  }
+}
+function about() {
+  const ranks = last(data.reviews);
+  const nse = data.stocks.filter((s) => s.market === "NSE");
+  const us = data.stocks.filter((s) => s.market === "NASDAQ");
+  text(
+    "eligibility",
+    `I rank the ${nse.length} NSE companies on my list by AMFI’s six-month average market cap. ${ranks.eligible} had a ranking for the period ending ${date(ranks.period)}. I take the top 20 on the first trading day after a 31-day delay. The ${us.length} Nasdaq names stay outside the index.`,
   );
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "IVI-" + data.dates.at(-1) + "-" + period + ".csv";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  text(
+    "calculation",
+    `I started at 100 on ${date(data.dates[0])}. Each trading day I give every member 5% and apply the average of their price changes to the last level. A reading of 120 means a 20% gain since the start. I adjust for verified splits and bonus shares.`,
+  );
+  text(
+    "capnote",
+    `Dates under company names show NSE listings. Market cap is the AMFI average for the six months ended ${date(ranks.period)}. A dash means there’s no applicable figure or the company listed after the start of the period. Nasdaq returns are in USD through the date shown. I hide US prices and returns when they’re more than five days behind the NSE close.`,
+  );
+  $("reviews").innerHTML = data.reviews
+    .map(({ period, first, members, url }, i) => {
+      const before = data.reviews[i - 1]?.members ?? [];
+      const changes = (x, y) => esc(x.filter((t) => !y.includes(t)).join(", ") || "none");
+      return `<p><strong>${date(first)}</strong> · ${link(url, "AMFI ranking through " + date(period))}<br>${i ? "Added " + changes(members, before) + ". Removed " + changes(before, members) + ".<br>" : ""}Members · ${esc(members.join(", "))}</p>`;
+    })
+    .reverse()
+    .join("");
+  const sources = data.sources;
+  $("sources").innerHTML =
+    [
+      link(sources.equities, "NSE closes (ZIP)"),
+      link(sources.indices, "Nifty indices (CSV)"),
+      link(sources.listings, "NSE listings (CSV)"),
+      link("https://www.amfiindia.com/otherdata/categorisation-of-stocks", "AMFI rankings"),
+      link(
+        "https://github.com/manan0308/startupindex/blob/main/scripts/SOURCES.md",
+        "Selection and corporate actions",
+      ),
+    ].join(" · ") + ". Each Nasdaq company links to its own price history.";
+}
+function etch() {
+  // Nested arches and concentric ribs form the ornament above the chart.
+  let lines = "";
+  for (let i = 0; i < 51; i++) {
+    const w = 58 + 6 * i,
+      base = 266 + 0.6 * i;
+    lines += `<path d="M${350 - w} 440V${base} Q${350 - w} ${base - w * 0.63} 350 ${base - w * 1.23} Q${350 + w} ${base - w * 0.63} ${350 + w} ${base} V440"/>`;
+  }
+  $("etch").innerHTML =
+    `<g fill="none" stroke="#d7b279" stroke-opacity=".32" stroke-width=".85" transform="rotate(-12 350 220)">${lines}</g>`;
 }
 async function init() {
+  etch();
   const r = await fetch("./index.json", { cache: "no-cache" });
-  if (!r.ok) throw Error("Price file not loaded");
+  if (!r.ok) throw Error("Could not load the index");
   data = await r.json();
   const members = data.stocks.filter((s) => s.member);
-  if (members.length !== 20 || data.levels.length !== data.dates.length) throw Error("Incomplete index");
-  text("asof", "Closing prices · " + date(data.dates.at(-1)));
+  if (members.length !== 20 || data.dates.length !== data.levels.length || keys().length !== 3)
+    throw Error("Incomplete series");
+  text("asof", "NSE close · " + date(last(data.dates)));
+  text("total", data.stocks.length);
+  text("level", fmt(last(data.levels)));
+  text("day", pct(fraction(data.levels, data.levels.length - 2)) + " · 1 day");
   text("breadth", members.filter((s) => s.oneDay > 0).length + " of 20");
   const sectors = [...new Set(data.stocks.map((s) => s.sector))].sort();
-  for (const sector of sectors) $("sector").add(new Option(sector, sector));
-  for (const key of Object.keys(data.bench)) $("benchmark").add(new Option(key, key));
+  for (const name of sectors) $("sector").add(new Option(name, name));
+  $("cards").append(document.createElement("div"));
+  for (const name of keys()) {
+    $("benchmark").add(new Option(name, name));
+    const btn = document.createElement("button");
+    btn.title = "Compare IVI with " + name;
+    btn.onclick = () => {
+      $("benchmark").value = name;
+      performance();
+    };
+    $("cards").append(btn);
+  }
   $("sectors").innerHTML = sectors
-    .map((label) => ({ label, weight: 5 * members.filter((s) => s.sector === label).length }))
+    .map((label) => ({ label, weight: members.filter((s) => s.sector === label).length * 5 }))
     .filter((s) => s.weight)
     .sort((a, b) => b.weight - a.weight)
     .map(
-      (s) =>
-        '<div><div class="sector-head"><span>' +
-        esc(s.label) +
-        "</span><b>" +
-        s.weight +
-        '%</b></div><div class="track"><div style="width:' +
-        s.weight +
-        '%"></div></div></div>',
+      ({ label, weight }) =>
+        `<div class="sector"><span>${esc(label)}</span><div class="track"><div style="width:${weight}%"></div></div><b>${weight}%</b></div>`,
     )
     .join("");
-  $("reviews").innerHTML = data.reviews
-    .map(({ period, first, members }, i) => {
-      const before = data.reviews[i - 1]?.members ?? [];
-      const added = members.filter((t) => !before.includes(t)).join(", ") || "None";
-      const removed = before.filter((t) => !members.includes(t)).join(", ") || "None";
-      return (
-        "<p><b>" +
-        date(first) +
-        "</b> · AMFI through " +
-        date(period) +
-        "<br>" +
-        (i
-          ? "Added " + added + ". Removed " + removed + "."
-          : "Initial constituents include " + added + ".") +
-        "</p>"
-      );
-    })
-    .join("");
-  $("sources").innerHTML =
-    "Source files · " +
-    link(data.sources.equities, "NSE closes (ZIP)") +
-    " · " +
-    link(data.sources.indices, "Nifty indices (CSV)") +
-    " · " +
-    link(data.sources.amfi, "AMFI ranking (Excel)") +
-    " · " +
-    link("https://www.amfiindia.com/otherdata/categorisation-of-stocks", "Historical rankings") +
-    ". US closes come from the linked Nasdaq histories.";
-  $("content").hidden = false;
   document.querySelectorAll("[data-period]").forEach(
     (btn) =>
       (btn.onclick = () => {
@@ -351,11 +440,32 @@ async function init() {
     $("sort").value = "rank";
     table();
   };
+  $("holdings").onclick = (e) => {
+    e.preventDefault();
+    focusCompanies();
+  };
   $("export").onclick = download;
+  $("history").onclick = () =>
+    csv("daily-" + period, [
+      ["NSE date", "IVI level", ...keys(), "IVI members"],
+      ...data.dates
+        .slice(start)
+        .map((d, i) => [
+          d,
+          ...values().map((v) => v[start + i]),
+          data.reviews.findLast((r) => r.first <= d).members.join(" "),
+        ]),
+    ]);
+  $("performance").hidden = $("content").hidden = false;
+  about();
+  newListings();
+  quarters();
   performance();
   new ResizeObserver(plot).observe($("chartbox"));
+  if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
-init().catch(() => {
-  text("asof", "Unable to load prices. Refresh the page.");
-  $("content").hidden = true;
+init().catch((e) => {
+  console.error(e);
+  text("asof", "Couldn’t load verified prices. Please reload.");
+  $("performance").hidden = $("content").hidden = true;
 });
