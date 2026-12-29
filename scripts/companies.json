@@ -4,321 +4,567 @@
   "name": "Eternal",
   "sector": "Platforms",
   "market": "NSE",
-  "isin": "INE758T01015"
+  "isin": "INE758T01015",
+  "listed": "2021-07-23"
  },
  {
   "ticker": "TBOTEK",
   "name": "TBO Tek",
   "sector": "Platforms",
   "market": "NSE",
-  "isin": "INE673O01025"
+  "isin": "INE673O01025",
+  "listed": "2024-05-15"
  },
  {
   "ticker": "SWIGGY",
   "name": "Swiggy",
   "sector": "Platforms",
   "market": "NSE",
-  "isin": "INE00H001014"
+  "isin": "INE00H001014",
+  "listed": "2024-11-13"
  },
  {
   "ticker": "CARTRADE",
   "name": "CarTrade Tech",
   "sector": "Platforms",
   "market": "NSE",
-  "isin": "INE290S01011"
+  "isin": "INE290S01011",
+  "listed": "2021-08-20"
  },
  {
   "ticker": "POLICYBZR",
   "name": "PB Fintech",
   "sector": "Platforms",
   "market": "NSE",
-  "isin": "INE417T01026"
+  "isin": "INE417T01026",
+  "listed": "2021-11-15"
  },
  {
   "ticker": "BLACKBUCK",
   "name": "BlackBuck",
   "sector": "Platforms",
   "market": "NSE",
-  "isin": "INE0UIZ01018"
+  "isin": "INE0UIZ01018",
+  "listed": "2024-11-22"
  },
  {
   "ticker": "NYKAA",
   "name": "Nykaa",
   "sector": "Platforms",
   "market": "NSE",
-  "isin": "INE388Y01029"
+  "isin": "INE388Y01029",
+  "listed": "2021-11-10"
  },
  {
   "ticker": "IXIGO",
   "name": "ixigo",
   "sector": "Platforms",
   "market": "NSE",
-  "isin": "INE0HV901016"
+  "isin": "INE0HV901016",
+  "listed": "2024-06-18"
  },
  {
   "ticker": "MMYT",
   "name": "MakeMyTrip",
   "sector": "Platforms",
   "market": "NASDAQ",
-  "isin": null
+  "isin": null,
+  "listed": null
  },
  {
   "ticker": "YTRA",
   "name": "Yatra Online",
   "sector": "Platforms",
   "market": "NASDAQ",
-  "isin": null
+  "isin": null,
+  "listed": null
  },
  {
   "ticker": "URBANCO",
   "name": "Urban Company",
   "sector": "Platforms",
   "market": "NSE",
-  "isin": "INE0CAZ01013"
+  "isin": "INE0CAZ01013",
+  "listed": "2025-09-17"
  },
  {
   "ticker": "FIRSTCRY",
   "name": "FirstCry",
   "sector": "Platforms",
   "market": "NSE",
-  "isin": "INE02RE01045"
+  "isin": "INE02RE01045",
+  "listed": "2024-08-13"
  },
  {
   "ticker": "LENSKART",
   "name": "Lenskart",
   "sector": "Consumer Brands",
   "market": "NSE",
-  "isin": "INE956O01016"
+  "isin": "INE956O01016",
+  "listed": "2025-11-10"
  },
  {
   "ticker": "INDIGOPNTS",
   "name": "Indigo Paints",
   "sector": "Consumer Brands",
   "market": "NSE",
-  "isin": "INE09VQ01012"
+  "isin": "INE09VQ01012",
+  "listed": "2021-02-02"
  },
  {
   "ticker": "PWL",
   "name": "PhysicsWallah",
   "sector": "Consumer Brands",
   "market": "NSE",
-  "isin": "INE0LP301011"
+  "isin": "INE0LP301011",
+  "listed": "2025-11-18"
  },
  {
   "ticker": "GOCOLORS",
   "name": "Go Fashion",
   "sector": "Consumer Brands",
   "market": "NSE",
-  "isin": "INE0BJS01011"
+  "isin": "INE0BJS01011",
+  "listed": "2021-11-30"
  },
  {
   "ticker": "ATHERENERG",
   "name": "Ather Energy",
   "sector": "Consumer Brands",
   "market": "NSE",
-  "isin": "INE0LEZ01016"
+  "isin": "INE0LEZ01016",
+  "listed": "2025-05-06"
  },
  {
   "ticker": "SULA",
   "name": "Sula Vineyards",
   "sector": "Consumer Brands",
   "market": "NSE",
-  "isin": "INE142Q01026"
+  "isin": "INE142Q01026",
+  "listed": "2022-12-22"
  },
  {
   "ticker": "OLAELEC",
   "name": "Ola Electric",
   "sector": "Consumer Brands",
   "market": "NSE",
-  "isin": "INE0LXG01040"
+  "isin": "INE0LXG01040",
+  "listed": "2024-08-09"
  },
  {
   "ticker": "BIKAJI",
   "name": "Bikaji Foods",
   "sector": "Consumer Brands",
   "market": "NSE",
-  "isin": "INE00E101023"
+  "isin": "INE00E101023",
+  "listed": "2022-11-16"
  },
  {
   "ticker": "HONASA",
   "name": "Honasa Consumer",
   "sector": "Consumer Brands",
   "market": "NSE",
-  "isin": "INE0J5401028"
+  "isin": "INE0J5401028",
+  "listed": "2023-11-07"
  },
  {
   "ticker": "BLUESTONE",
   "name": "BlueStone",
   "sector": "Consumer Brands",
   "market": "NSE",
-  "isin": "INE304W01038"
+  "isin": "INE304W01038",
+  "listed": "2025-08-19"
  },
  {
   "ticker": "GROWW",
   "name": "Groww",
   "sector": "Fintech",
   "market": "NSE",
-  "isin": "INE0HOQ01053"
+  "isin": "INE0HOQ01053",
+  "listed": "2025-11-12"
  },
  {
   "ticker": "PAYTM",
   "name": "Paytm",
   "sector": "Fintech",
   "market": "NSE",
-  "isin": "INE982J01020"
+  "isin": "INE982J01020",
+  "listed": "2021-11-18"
  },
  {
   "ticker": "PINELABS",
   "name": "Pine Labs",
   "sector": "Fintech",
   "market": "NSE",
-  "isin": "INE15B701018"
+  "isin": "INE15B701018",
+  "listed": "2025-11-14"
  },
  {
   "ticker": "ZAGGLE",
   "name": "Zaggle",
   "sector": "Fintech",
   "market": "NSE",
-  "isin": "INE07K301024"
+  "isin": "INE07K301024",
+  "listed": "2023-09-22"
  },
  {
   "ticker": "MOBIKWIK",
   "name": "MobiKwik",
   "sector": "Fintech",
   "market": "NSE",
-  "isin": "INE0HLU01028"
+  "isin": "INE0HLU01028",
+  "listed": "2024-12-18"
  },
  {
   "ticker": "DELHIVERY",
   "name": "Delhivery",
   "sector": "B2B",
   "market": "NSE",
-  "isin": "INE148O01028"
+  "isin": "INE148O01028",
+  "listed": "2022-05-24"
  },
  {
   "ticker": "INDIAMART",
   "name": "IndiaMART",
   "sector": "B2B",
   "market": "NSE",
-  "isin": "INE933S01016"
+  "isin": "INE933S01016",
+  "listed": "2019-07-04"
  },
  {
   "ticker": "AWFIS",
   "name": "Awfis Space",
   "sector": "B2B",
   "market": "NSE",
-  "isin": "INE108V01019"
+  "isin": "INE108V01019",
+  "listed": "2024-05-30"
  },
  {
   "ticker": "MEDIASSIST",
   "name": "Medi Assist",
   "sector": "B2B",
   "market": "NSE",
-  "isin": "INE456Z01021"
+  "isin": "INE456Z01021",
+  "listed": "2024-01-23"
  },
  {
   "ticker": "IDEAFORGE",
   "name": "ideaForge",
   "sector": "B2B",
   "market": "NSE",
-  "isin": "INE349Y01013"
+  "isin": "INE349Y01013",
+  "listed": "2023-07-07"
  },
  {
   "ticker": "INDIQUBE",
   "name": "IndiQube",
   "sector": "B2B",
   "market": "NSE",
-  "isin": "INE06ST01018"
+  "isin": "INE06ST01018",
+  "listed": "2025-07-30"
  },
  {
   "ticker": "TRACXN",
   "name": "Tracxn",
   "sector": "B2B",
   "market": "NSE",
-  "isin": "INE0HMF01019"
+  "isin": "INE0HMF01019",
+  "listed": "2022-10-20"
  },
  {
   "ticker": "HOMEFIRST",
   "name": "Home First Finance",
-  "sector": "B2B",
+  "sector": "BFSI",
   "market": "NSE",
-  "isin": "INE481N01025"
+  "isin": "INE481N01025",
+  "listed": "2021-02-03"
  },
  {
   "ticker": "GODIGIT",
   "name": "Go Digit",
   "sector": "BFSI",
   "market": "NSE",
-  "isin": "INE03JT01014"
+  "isin": "INE03JT01014",
+  "listed": "2024-05-23"
  },
  {
   "ticker": "AADHARHFC",
   "name": "Aadhar Housing",
   "sector": "BFSI",
   "market": "NSE",
-  "isin": "INE883F01010"
+  "isin": "INE883F01010",
+  "listed": "2024-05-15"
  },
  {
   "ticker": "FIVESTAR",
   "name": "Five-Star Finance",
   "sector": "BFSI",
   "market": "NSE",
-  "isin": "INE128S01021"
+  "isin": "INE128S01021",
+  "listed": "2022-11-21"
  },
  {
   "ticker": "INDIASHLTR",
   "name": "India Shelter",
   "sector": "BFSI",
   "market": "NSE",
-  "isin": "INE922K01024"
+  "isin": "INE922K01024",
+  "listed": "2023-12-20"
  },
  {
   "ticker": "NORTHARC",
   "name": "Northern Arc",
   "sector": "BFSI",
   "market": "NSE",
-  "isin": "INE850M01015"
+  "isin": "INE850M01015",
+  "listed": "2024-09-24"
  },
  {
   "ticker": "FRSH",
   "name": "Freshworks",
   "sector": "Software",
   "market": "NASDAQ",
-  "isin": null
+  "isin": null,
+  "listed": null
  },
  {
   "ticker": "MAPMYINDIA",
   "name": "MapmyIndia",
   "sector": "Software",
   "market": "NSE",
-  "isin": "INE0BV301023"
+  "isin": "INE0BV301023",
+  "listed": "2021-12-21"
  },
  {
   "ticker": "RATEGAIN",
   "name": "RateGain",
   "sector": "Software",
   "market": "NSE",
-  "isin": "INE0CLI01024"
+  "isin": "INE0CLI01024",
+  "listed": "2021-12-17"
  },
  {
   "ticker": "UNIECOM",
   "name": "Unicommerce",
   "sector": "Software",
   "market": "NSE",
-  "isin": "INE00U401027"
+  "isin": "INE00U401027",
+  "listed": "2024-08-13"
  },
  {
   "ticker": "NAUKRI",
   "name": "Info Edge",
-  "sector": "Others",
+  "sector": "Diversified",
   "market": "NSE",
-  "isin": "INE663F01032"
+  "isin": "INE663F01032",
+  "listed": "2006-11-21"
  },
  {
   "ticker": "NAZARA",
   "name": "Nazara",
-  "sector": "Others",
+  "sector": "Gaming",
   "market": "NSE",
-  "isin": "INE418L01047"
+  "isin": "INE418L01047",
+  "listed": "2021-03-30"
+ },
+ {
+  "ticker": "APTUS",
+  "name": "Aptus Value Housing Finance",
+  "sector": "BFSI",
+  "market": "NSE",
+  "isin": "INE852O01025",
+  "listed": "2021-08-24"
+ },
+ {
+  "ticker": "CAPILLARY",
+  "name": "Capillary Technologies",
+  "sector": "Software",
+  "market": "NSE",
+  "isin": "INE0ILV01024",
+  "listed": "2025-11-21"
+ },
+ {
+  "ticker": "MEESHO",
+  "name": "Meesho",
+  "sector": "Platforms",
+  "market": "NSE",
+  "isin": "INE0VDM01015",
+  "listed": "2025-12-10"
+ },
+ {
+  "ticker": "WAKEFIT",
+  "name": "Wakefit",
+  "sector": "Consumer Brands",
+  "market": "NSE",
+  "isin": "INE0E7301029",
+  "listed": "2025-12-15"
+ },
+ {
+  "ticker": "AMAGI",
+  "name": "Amagi Media Labs",
+  "sector": "Software",
+  "market": "NSE",
+  "isin": "INE121R01077",
+  "listed": "2026-01-21"
+ },
+ {
+  "ticker": "SHADOWFAX",
+  "name": "Shadowfax",
+  "sector": "B2B",
+  "market": "NSE",
+  "isin": "INE12UN01015",
+  "listed": "2026-01-28"
+ },
+ {
+  "ticker": "FRACTAL",
+  "name": "Fractal Analytics",
+  "sector": "Software",
+  "market": "NSE",
+  "isin": "INE212S01015",
+  "listed": "2026-02-16"
+ },
+ {
+  "ticker": "AYE",
+  "name": "Aye Finance",
+  "sector": "BFSI",
+  "market": "NSE",
+  "isin": "INE501X01029",
+  "listed": "2026-02-16"
+ },
+ {
+  "ticker": "SEDEMAC",
+  "name": "SEDEMAC Mechatronics",
+  "sector": "Industrial tech",
+  "market": "NSE",
+  "isin": "INE00XB01019",
+  "listed": "2026-03-11"
+ },
+ {
+  "ticker": "KISSHT",
+  "name": "Kissht (OnEMI Technology)",
+  "sector": "Fintech",
+  "market": "NSE",
+  "isin": "INE12F801023",
+  "listed": "2026-05-08"
+ },
+ {
+  "ticker": "TURTLEMINT",
+  "name": "Turtlemint",
+  "sector": "Fintech",
+  "market": "NSE",
+  "isin": "INE0OC301013",
+  "listed": "2026-06-29"
+ },
+ {
+  "ticker": "LEAPIND",
+  "name": "LEAP India",
+  "sector": "B2B",
+  "market": "NSE",
+  "isin": "INE00GO01025",
+  "listed": "2026-08-14"
+ },
+ {
+  "ticker": "SHIPROCKET",
+  "name": "Shiprocket",
+  "sector": "B2B",
+  "market": "NSE",
+  "isin": "INE0FOO01011",
+  "listed": "2026-08-19"
+ },
+ {
+  "ticker": "ESDS",
+  "name": "ESDS Software Solution",
+  "sector": "Software",
+  "market": "NSE",
+  "isin": "INE0DRI01029",
+  "listed": "2026-09-04"
+ },
+ {
+  "ticker": "PERNIASPOP",
+  "name": "Purple Style Labs",
+  "sector": "Consumer Brands",
+  "market": "NSE",
+  "isin": "INE0I1B01016",
+  "listed": "2026-09-07"
+ },
+ {
+  "ticker": "RENTOMOJO",
+  "name": "Rentomojo",
+  "sector": "Platforms",
+  "market": "NSE",
+  "isin": "INE08T701025",
+  "listed": "2026-09-17"
+ },
+ {
+  "ticker": "MONEYVIEW",
+  "name": "Moneyview",
+  "sector": "Fintech",
+  "market": "NSE",
+  "isin": "INE0PTN01011",
+  "listed": "2026-10-01"
+ },
+ {
+  "ticker": "ACEVECTOR",
+  "name": "AceVector (Snapdeal)",
+  "sector": "Platforms",
+  "market": "NSE",
+  "isin": "INE580P01029",
+  "listed": "2026-10-05"
+ },
+ {
+  "ticker": "TONBO",
+  "name": "Tonbo Imaging",
+  "sector": "Industrial tech",
+  "market": "NSE",
+  "isin": "INE0LDG01026",
+  "listed": "2026-10-23"
+ },
+ {
+  "ticker": "ZETWERK",
+  "name": "Zetwerk",
+  "sector": "Industrial tech",
+  "market": "NSE",
+  "isin": "INE09PO01019",
+  "listed": "2026-10-23"
+ },
+ {
+  "ticker": "TRAVELPLUS",
+  "name": "Travelstack Tech (TravelPlus)",
+  "sector": "Platforms",
+  "market": "NSE",
+  "isin": "INE077301021",
+  "listed": "2026-12-11"
+ },
+ {
+  "ticker": "INCRDFIN",
+  "name": "InCred Holdings",
+  "sector": "BFSI",
+  "market": "NSE",
+  "isin": "INE732W01014",
+  "listed": "2026-12-16"
+ },
+ {
+  "ticker": "FIBE",
+  "name": "Fibe (Social Worth Technologies)",
+  "sector": "Fintech",
+  "market": "NSE",
+  "isin": "INE563X01029",
+  "listed": "2026-12-17"
+ },
+ {
+  "ticker": "ATOMBERG",
+  "name": "Atomberg",
+  "sector": "Consumer Brands",
+  "market": "NSE",
+  "isin": "INE0PF101013",
+  "listed": "2026-12-18"
+ },
+ {
+  "ticker": "PRISMOYO",
+  "name": "Oravel Stays (OYO)",
+  "sector": "Platforms",
+  "market": "NSE",
+  "isin": "INE561T01021",
+  "listed": "2026-12-18"
  }
 ]
