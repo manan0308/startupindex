@@ -130,3 +130,19 @@ test("Exchange splits and bonuses are corrected without suppressing actual price
     assert.ok(Math.abs(compounded - (s.close * factor) / s.firstClose) < 1e-6, s.ticker);
   }
 });
+
+test("Dated downloads match the final NSE archive and benchmark publication", () => {
+  const end = dates.at(-1);
+  const [year, month, day] = end.split("-");
+  const prefix = "https://nsearchives.nseindia.com/content/";
+  assert.equal(sources.equities, prefix + "cm/BhavCopy_NSE_CM_0_0_0_" + year + month + day + "_F_0000.csv.zip");
+  assert.equal(sources.indices, prefix + "indices/ind_close_all_" + day + month + year + ".csv");
+  const i = dates.indexOf("2027-01-01");
+  assert.equal(i, 723);
+  assert.equal(dates[i - 1], "2026-12-31");
+  assert.equal(levels[i], 124.54367631);
+  assert.equal(bench["Nifty 50"][i], 25275.5);
+  assert.equal(bench["Nifty 500"][i], 23613.1);
+  assert.equal(bench["Nifty Midcap 150"][i], 22262.35);
+  assert.ok(Math.abs(symbol("AADHARHFC").moves[i] - (401.75 / 397.4 - 1)) < 1e-9);
+});

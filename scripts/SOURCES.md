@@ -2,7 +2,9 @@
 
 ## Coverage and timing
 
-The 28 December 2026 snapshot follows 68 NSE securities and three US-listed companies. The independent research universe includes the original project watchlist plus companies supported by venture-investor records, regulatory filings or published RainGauge coverage. Venture funding spans early-stage and growth capital. This is a curated list with selection and survivorship bias. It does not replicate TRMG's portfolio or returns.
+The India Ventures Index is an independent research project. I built the watchlist from the original 46 companies and 25 additions documented below with investor records, company announcements and regulatory filings. The list covers early-stage and growth funding. Choosing companies with the benefit of hindsight introduces selection and survivorship bias.
+
+The snapshot uses [1 January 2027 NSE closes](https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20270101_F_0000.csv.zip) for 68 Indian listings and 31 December 2026 closes for three Nasdaq listings. [US equity markets were closed on 1 January](https://nasdaqtrader.com/TraderNews.aspx?id=UTP2026-37).
 
 NSE tickers, listing dates and current ISINs in [companies.json](companies.json) were checked against the [NSE equity securities list](https://nsearchives.nseindia.com/content/equities/EQUITY_L.csv). Each expected listing must have a matching equity record and ISIN on every trading day from its first available close. The loader checks both EQ and BE series.
 
@@ -23,9 +25,9 @@ Fourteen NSE listings after June 2026 have prices but no applicable capitalisati
 
 ## Exchange records and adjustments
 
-NSE reports supply all 720 Indian trading sessions in this snapshot. These include special weekend sessions on 2 March and 18 May 2024, 1 February 2025, 1 February 2026 and 8 November 2026. [prices.py](prices.py) builds links by date using the [legacy equity archive](https://nsearchives.nseindia.com/content/historical/EQUITIES/2024/FEB/cm01FEB2024bhav.csv.zip) through 5 July 2024 and the [UDiFF archive](https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20261228_F_0000.csv.zip) from 8 July 2024. Each day has a corresponding [index report](https://nsearchives.nseindia.com/content/indices/ind_close_all_28122026.csv) for the Nifty 50, Nifty 500 and Nifty Midcap 150 price series.
+NSE reports supply all 724 Indian trading sessions in this snapshot. These include special weekend sessions on 2 March and 18 May 2024, 1 February 2025, 1 February 2026 and 8 November 2026. [prices.py](prices.py) builds links by date using the [legacy equity archive](https://nsearchives.nseindia.com/content/historical/EQUITIES/2024/FEB/cm01FEB2024bhav.csv.zip) through 5 July 2024 and the [UDiFF archive](https://nsearchives.nseindia.com/content/cm/BhavCopy_NSE_CM_0_0_0_20270101_F_0000.csv.zip) from 8 July 2024. Each day has a corresponding [index report](https://nsearchives.nseindia.com/content/indices/ind_close_all_01012027.csv) for the Nifty 50, Nifty 500 and Nifty Midcap 150 price series.
 
-The loader checks that the previous close on each report agrees with the prior session's raw close. It applies the following verified changes.
+The loader selects the named closing-price field, `ClsPric` in UDiFF and `CLOSE` in the legacy files. On 1 January 2027, AADHARHFC closed at ₹401.75, with a last trade of ₹401.95 and settlement of ₹401.73. Only the first value enters the return. The daily CSV includes the exchange links for every trading session. The loader checks that the previous close on each report agrees with the prior session's raw close. It applies the following verified changes.
 
 | Session | Security | Treatment and evidence |
 | --- | --- | --- |
@@ -44,13 +46,13 @@ The links below document the coverage decision. Listing dates come from the NSE 
 
 | NSE symbol | Listing date | Coverage source |
 | --- | --- | --- |
-| APTUS | 2021-08-24 | [RainGauge Q4 FY26 research](https://www.linkedin.com/pulse/indias-vc-backed-financial-services-companies-point-kashyap-chanchani-uzjif) |
+| APTUS | 2021-08-24 | [Aptus announcement of WestBridge Capital investment](https://www.aptusindia.com/wp-content/uploads/2022/02/Aptus-Press-Release-Nov-27-2014.pdf#page=1) |
 | CAPILLARY | 2025-11-21 | [Qualcomm Ventures](https://www.qualcommventures.com/portfolio/?cname=capillary-technologies) |
 | MEESHO | 2025-12-10 | [Elevation Capital](https://www.elevationcapital.com/portfolio/meesho) |
 | WAKEFIT | 2025-12-15 | [Peak XV Partners](https://www.peakxv.com/companies/wakefit) |
 | AMAGI | 2026-01-21 | [Accel](https://www.accel.com/companies/amagi) |
 | SHADOWFAX | 2026-01-28 | [NGP Capital](https://www.ngpcap.com/companies/shadowfax) |
-| FRACTAL | 2026-02-16 | [RainGauge Q4 FY26 research](https://www.linkedin.com/pulse/indias-vc-backed-financial-services-companies-point-kashyap-chanchani-uzjif) |
+| FRACTAL | 2026-02-16 | [TA Associates investment in Fractal Analytics](https://www.ta.com/portfolio/investments/fractal-analytics-private-limited/) |
 | AYE | 2026-02-16 | [Elevation Capital](https://www.elevationcapital.com/aye-finance) |
 | SEDEMAC | 2026-03-11 | [Nexus Venture Partners](https://nexusvp.com/portfolio/sedemac/) |
 | KISSHT | 2026-05-08 | [Endiya Partners](https://www.endiya.com/blog/kissht-lists-nine-years-in-the-making) |
@@ -75,7 +77,7 @@ The links below document the coverage decision. Listing dates come from the NSE 
 The public site needs only the dashboard files. Store the download cache and normalized seed outside the web root. A full bootstrap with the Python dependencies installed downloads exchange files and writes the seed. A scheduled refresh can use that same cache.
 
 ```sh
-python scripts/build.py --through 2026-12-28 --cache .cache --write-seed .cache/seed.json.gz
+python scripts/build.py --through 2027-01-01 --cache .cache --write-seed .cache/seed.json.gz
 python scripts/build.py --latest --cache .cache --output dashboard/index.json
 npm test
 ```

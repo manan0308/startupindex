@@ -1,6 +1,8 @@
 """Fetch final NSE closing reports. Skip only genuinely absent publications."""
 
 import csv
+import io
+import math
 import time
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -91,32 +93,51 @@ def fetch(cache, start, end):
 
 
 def read_day(cache, d, companies):
-    """Check the date, complete listed equity universe, trading series and ISIN."""
+    """Use closing prices from the final CM bhavcopy, never the last trade."""
     old = date.fromisoformat(d) < UDIFF
-    with zipfile.ZipFile(cache / f"{d}.zip") as z:
-        raw = z.read(z.namelist()[0]).decode("utf-8-sig").splitlines()
+    fields = (
+        ("SYMBOL", "SERIES", "TIMESTAMP", "ISIN", "CLOSE", "PREVCLOSE")
+        if old
+        else ("TckrSymb", "SctySrs", "TradDt", "ISIN", "ClsPric", "PrvsClsgPric")
+    )
     stocks = {}
-    pos = 0 if old else 7
-    for line in raw[1:]:
-        k = ticker(line.split(",", 8)[pos], d)
-        if k not in companies:
-            continue
-        row = next(csv.reader([line]))
-        if row[1 if old else 8] not in ("EQ", "BE"):
-            continue
-        if old:
-            traded = datetime.strptime(row[10], "%d-%b-%Y").date().isoformat()
-            security, close, previous = row[12], row[5], row[7]
-        else:
-            traded, security, close, previous = row[0], row[6], row[17], row[19]
-        if traded != d or k in stocks or security != isin(companies[k], d):
-            raise ValueError(f"Unexpected exchange record for {k} on {d}")
-        stocks[k] = [float(close), float(previous)]
-    with (cache / f"{d}.csv").open(encoding="utf-8-sig") as f:
-        bench = {
-            r["Index Name"]: float(r["Closing Index Value"])
-            for r in csv.DictReader(f)
-            if r["Index Name"] in BENCHMARKS
-            and datetime.strptime(r["Index Date"], "%d-%m-%Y").date().isoformat() == d
-        }
+    with zipfile.ZipFile(cache / f"{d}.zip") as z:
+        files = z.infolist()
+        if (len(files) != 1 or not files[0].filename.lower().endswith(".csv")
+                or files[0].file_size > 64 * 1024 * 1024):
+            raise ValueError(f"Unexpected bhavcopy archive for {d}")
+        with z.open(files[0]) as raw, io.TextIOWrapper(raw, encoding="utf-8-sig", newline="") as f:
+            reader = csv.reader(f)
+            header = next(reader, [])
+            if any(header.count(name) != 1 for name in fields):
+                raise ValueError(f"Missing or duplicate bhavcopy columns for {d}")
+            sym, series, stamp, ident, price, prior = map(header.index, fields)
+            for row in reader:
+                if not row:
+                    continue
+                k = ticker(row[sym], d)
+                if k not in companies or row[series] not in ("EQ", "BE"):
+                    continue
+                traded = row[stamp]
+                if old:
+                    traded = datetime.strptime(traded, "%d-%b-%Y").date().isoformat()
+                if traded != d or k in stocks or row[ident] != isin(companies[k], d):
+                    raise ValueError(f"Unexpected exchange record for {k} on {d}")
+                close, previous = float(row[price]), float(row[prior])
+                if not math.isfinite(close) or close <= 0 or not math.isfinite(previous):
+                    raise ValueError(f"Invalid close for {k} on {d}")
+                stocks[k] = [close, previous]
+    bench = {}
+    with (cache / f"{d}.csv").open(encoding="utf-8-sig", newline="") as f:
+        for r in csv.DictReader(f):
+            name = r["Index Name"]
+            if name not in BENCHMARKS:
+                continue
+            day = datetime.strptime(r["Index Date"], "%d-%m-%Y").date().isoformat()
+            value = float(r["Closing Index Value"])
+            if name in bench or day != d or not math.isfinite(value) or value <= 0:
+                raise ValueError(f"Unexpected index record for {name} on {d}")
+            bench[name] = value
+    if bench.keys() != set(BENCHMARKS):
+        raise ValueError(f"Incomplete benchmark report {d}")
     return stocks, bench

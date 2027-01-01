@@ -104,23 +104,23 @@ function plot() {
   let paths = "";
   for (let i = 0; i <= Math.round((max - min) / step); i++) {
     const v = min + i * step;
-    paths += `<path d="M42 ${y(v)}H${w - 8}" stroke="${Math.abs(v) < 0.00001 ? "#697780" : "#ffffff1c"}"/><text x="35" y="${y(v) + 4}" text-anchor="end">${+(v * 100).toFixed(1)}%</text>`;
+    paths += `<path d="M42 ${y(v)}H${w - 8}" stroke="${Math.abs(v) < 0.00001 ? "#a7afbc" : "#dbe0e9"}"/><text x="35" y="${y(v) + 4}" text-anchor="end">${+(v * 100).toFixed(1)}%</text>`;
   }
-  const count = Math.max(2, Math.min(7, Math.floor((w - 50) / 110)));
+  const count = Math.min(dates.length - 1, Math.max(2, Math.min(7, Math.floor((w - 50) / 110))));
   for (let i = 0; i <= count; i++) {
     const j = Math.round((i * (dates.length - 1)) / count);
     const label = dates.length < 122 ? date(dates[j]).slice(0, 6) : date(dates[j]).slice(3);
     paths += `<text x="${x(j)}" y="${h - 5}" text-anchor="${!i ? "start" : i === count ? "end" : "middle"}">${label}</text>`;
   }
   for (const [series, color, weight] of [
-    [ref, "#aacbd8", 1.65],
-    [model, "#edc281", 2.4],
+    [ref, "#747f94", 1.65],
+    [model, "#1640ad", 2.4],
   ]) {
     const d = series.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(2)} ${y(v).toFixed(2)}`).join(" ");
     if (series === model) paths += `<path d="${d} V${h - 31}H42Z" fill="url(#wash)"/>`;
     paths += `<path d="${d}" fill="none" stroke="${color}" stroke-width="${weight}" stroke-linejoin="round"/><circle cx="${x(series.length - 1)}" cy="${y(last(series))}" r="3.7" fill="${color}"/>`;
   }
-  svg.innerHTML = `<defs><linearGradient id="wash" x2="0%" y2="100%"><stop stop-color="#edc281" stop-opacity=".13"/><stop offset="1" stop-color="#edc281" stop-opacity="0"/></linearGradient></defs><g font-size="12" fill="#b4c3cb">${paths}</g><path id="cursor" stroke="#9cabb1" stroke-dasharray="4 4"/>`;
+  svg.innerHTML = `<defs><linearGradient id="wash" x2="0%" y2="100%"><stop stop-color="#1640ad" stop-opacity=".13"/><stop offset="1" stop-color="#1640ad" stop-opacity="0"/></linearGradient></defs><g font-size="12" fill="#505966">${paths}</g><path id="cursor" stroke="#5870a8" stroke-dasharray="4 4"/>`;
   let cursor = dates.length - 1;
   function hide() {
     tip.hidden = true;
@@ -155,7 +155,8 @@ function plot() {
 }
 function change(s, from) {
   if (s.start > data.dates[from]) return null;
-  if (!s.moves) return s.returns[from];
+  // Do not imply a new US observation when India alone has traded.
+  if (!s.moves) return s.date <= data.dates[from] ? null : s.returns[from];
   const moves = s.moves.slice(from + 1);
   if (moves.some((v) => !Number.isFinite(v))) return null;
   return moves.reduce((v, r) => v * (1 + r), 1) - 1;
@@ -266,6 +267,7 @@ function download() {
       "Cap period ended",
       "IVI weight %",
       "Price status",
+      "Price source",
     ],
     ...shown.map((s) => [
       s.name,
@@ -283,6 +285,7 @@ function download() {
       s.cap ? last(data.reviews).period : "",
       s.member ? 5 : 0,
       s.stale ? "Unavailable" : "Verified close",
+      s.market === "NSE" ? data.sources.equities : stockURL(s),
     ]),
   ]);
 }
@@ -384,7 +387,7 @@ function about() {
   const sources = data.sources;
   $("sources").innerHTML =
     [
-      link(sources.equities, "NSE closes (ZIP)"),
+      link(sources.equities, "NSE bhavcopy (ZIP)"),
       link(sources.indices, "Nifty indices (CSV)"),
       link(sources.listings, "NSE listings (CSV)"),
       link("https://www.amfiindia.com/otherdata/categorisation-of-stocks", "AMFI rankings"),
@@ -394,19 +397,19 @@ function about() {
       ),
     ].join(" · ") + ". Each Nasdaq company links to its own price history.";
 }
-function etch() {
-  // Nested arches and concentric ribs form the ornament above the chart.
-  let lines = "";
-  for (let i = 0; i < 51; i++) {
-    const w = 58 + 6 * i,
-      base = 266 + 0.6 * i;
-    lines += `<path d="M${350 - w} 440V${base} Q${350 - w} ${base - w * 0.63} 350 ${base - w * 1.23} Q${350 + w} ${base - w * 0.63} ${350 + w} ${base} V440"/>`;
-  }
-  $("etch").innerHTML =
-    `<g fill="none" stroke="#d7b279" stroke-opacity=".32" stroke-width=".85" transform="rotate(-12 350 220)">${lines}</g>`;
+function reportURLs(d) {
+  // Daily history contains both legacy and UDiFF sessions.
+  const base = "https://nsearchives.nseindia.com/content/";
+  const [year, month, day] = d.split("-");
+  const mon = "JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split(" ")[Number(month) - 1];
+  return {
+    equities: base + (d < "2024-07-08"
+      ? `historical/EQUITIES/${year}/${mon}/cm${day}${mon}${year}bhav.csv.zip`
+      : `cm/BhavCopy_NSE_CM_0_0_0_${year}${month}${day}_F_0000.csv.zip`),
+    indices: base + `indices/ind_close_all_${day}${month}${year}.csv`,
+  };
 }
 async function init() {
-  etch();
   document.addEventListener("pointerdown", (e) => {
     if (!$("chart").contains(e.target)) {
       $("tip").hidden = true;
@@ -419,11 +422,20 @@ async function init() {
   const members = data.stocks.filter((s) => s.member);
   if (members.length !== 20 || data.dates.length !== data.levels.length || keys().length !== 3)
     throw Error("Incomplete series");
-  text("asof", "NSE close · " + date(last(data.dates)));
+  const source = reportURLs(last(data.dates));
+  if (source.equities !== data.sources.equities || source.indices !== data.sources.indices)
+    throw Error("Closing reports do not match the latest session");
+  text("asof", "Close · " + date(last(data.dates)));
+  $("bhavcopy").href = source.equities;
+  $("bhavcopy").title = "Download the NSE closing report for " + date(last(data.dates)) + " (ZIP)";
+  $("bhavcopy").hidden = false;
+  document.querySelector(".level").hidden = false;
   text("total", data.stocks.length);
   text("level", fmt(last(data.levels)));
   text("day", pct(fraction(data.levels, data.levels.length - 2)) + " · 1 day");
-  text("breadth", members.filter((s) => s.oneDay > 0).length + " of 20");
+  const rising = members.filter((s) => s.oneDay > 0).length;
+  text("breadth", rising + " of 20 rose");
+  $("marks").innerHTML = "<i></i>".repeat(rising) + "<i class='rest'></i>".repeat(20 - rising);
   const sectors = [...new Set(data.stocks.map((s) => s.sector))].sort();
   for (const name of sectors) $("sector").add(new Option(name, name));
   $("cards").append(document.createElement("div"));
@@ -476,13 +488,15 @@ async function init() {
   $("export").onclick = download;
   $("history").onclick = () =>
     csv("daily-" + period, [
-      ["NSE date", "IVI level", ...keys(), "IVI members"],
+      ["NSE date", "IVI level", ...keys(), "IVI members", "NSE bhavcopy", "Nifty report"],
       ...data.dates
         .slice(start)
         .map((d, i) => [
           d,
           ...values().map((v) => v[start + i]),
           data.reviews.findLast((r) => r.first <= d).members.join(" "),
+          reportURLs(d).equities,
+          reportURLs(d).indices,
         ]),
     ]);
   $("performance").hidden = $("content").hidden = false;
@@ -497,4 +511,5 @@ init().catch((e) => {
   console.error(e);
   text("asof", "Couldn’t load verified prices. Please reload.");
   $("performance").hidden = $("content").hidden = true;
+  $("bhavcopy").hidden = document.querySelector(".level").hidden = true;
 });

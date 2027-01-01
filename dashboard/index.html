@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#101920" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
       content="Follow Indian venture-backed companies after listing. Compare a 20-stock equal-weight index with three Nifty benchmarks, look up recent IPOs and download the history."
@@ -13,8 +13,8 @@
     <script data-cfasync="false" type="module" src="./app.js"></script>
   </head>
   <body>
-    <div class="ink">
-      <header class="wrap">
+    <div class="opening">
+      <header class="wrap" data-standalone-nav>
         <a href="https://www.mananagarwal.in/ai-tinkering/" class="brand">
           <svg width="41" height="30" viewBox="0 0 41 30" aria-hidden="true">
             <g fill="none" stroke="currentColor" stroke-width="2.1">
@@ -30,23 +30,24 @@
         </nav>
       </header>
       <div class="wrap mast">
-        <svg
-          id="etch"
-          aria-hidden="true"
-          preserveAspectRatio="xMidYMid slice"
-          viewBox="0 0 700 400"
-        ></svg>
         <div class="about">
-          <span class="label date" id="asof" role="status">Loading exchange closes…</span>
-          <h1>India Ventures Index</h1>
+          <div class="dateline">
+            <span class="label" id="asof" role="status">Loading exchange closes…</span>
+            <a id="bhavcopy" hidden target="_blank" rel="noopener noreferrer">NSE bhavcopy ↗</a>
+          </div>
+          <h1>India Ventures <em>Index</em></h1>
           <p>
-            I wanted to see how India’s startups fare after the IPO. I track
-            <b id="total">listed</b> venture-backed companies and follow 20 of them in an equal-weight
-            index.
+            How do India’s startups fare after an IPO? I follow
+            <b id="total">listed</b> venture-backed companies. My independent index gives equal
+            weight to 20 of them. <a href="#method">How I pick the 20 ↓</a>
           </p>
         </div>
-        <div class="level">
-          <span class="label">Index level</span><strong id="level">—</strong><span id="day"></span>
+        <div class="level" hidden>
+          <div><span class="label">Index level</span><strong id="level">—</strong></div>
+          <span id="day"></span>
+          <div class="breadth">
+            <span id="marks" aria-hidden="true"></span><span id="breadth"></span>
+          </div>
         </div>
       </div>
       <noscript>Enable JavaScript to view the closing prices and chart.</noscript>
@@ -89,7 +90,7 @@
               <a href="#companies" id="holdings">View holdings ↘</a>
             </div>
             <div id="sectors"></div>
-            <div class="stat"><span>Up at the last close</span><b id="breadth"></b></div>
+            <div class="stat"><span>Weight per member</span><b>5%</b></div>
             <div class="stat">
               <span>Worst drawdown · <span id="ddperiod"></span></span><b id="drawdown"></b>
             </div>
@@ -176,9 +177,9 @@
         </div>
         <button id="expand" aria-controls="qbody" class="text-link"></button>
       </section>
-      <section id="method">
+      <section id="method" tabindex="-1" aria-labelledby="method-title">
         <span class="label">Research notes</span>
-        <h2>How I build the index</h2>
+        <h2 id="method-title">How I build the index</h2>
         <div class="method">
           <div>
             <h3>Which 20 make the cut?</h3>
@@ -191,17 +192,20 @@
           <div>
             <h3>Why this index?</h3>
             <p>
-              I got curious about this after seeing
-              <a href="https://www.therainmaker.in/rain-gauge">TRMG’s RainGauge</a>. I use my own
-              watchlist, rankings and dates. IVI is independent of TRMG, NSE and AMFI. Looking back with
-              a list I chose today introduces selection bias.
+              I wanted to see whether a basket of listed startups could keep up with the Nifty 500.
+              I chose the watchlist myself. Looking back with today’s list can leave out companies
+              that failed or delisted and make the historical results look better.
             </p>
           </div>
         </div>
         <details>
           <summary>Membership history and source files</summary>
-          <div id="reviews"></div>
+          <p>
+            I use the closing price in NSE’s final equity bhavcopy. The dashboard checks for new
+            reports at 7 am and 7 pm IST and keeps the last verified close if a file is delayed.
+          </p>
           <p id="sources"></p>
+          <div id="reviews"></div>
         </details>
         <p class="fine">
           I use this for research. Historical returns exclude dividends, fees, taxes and the cost of
@@ -210,7 +214,7 @@
         </p>
       </section>
       <footer>
-        <a href="https://www.mananagarwal.in/ai-tinkering/">← More projects by Manan</a
+        <a href="https://www.mananagarwal.in/ai-tinkering/">← AI Projects</a
         ><a href="#">Back to top ↑</a>
       </footer>
     </main>

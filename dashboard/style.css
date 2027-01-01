@@ -1,12 +1,14 @@
 :root {
-  --ink: #111a21;
-  --paper: #faf9f5;
-  --muted: #5d686d;
-  --gold: #edc281;
-  --grey: #b3c1c9;
-  --hair: #d9ddd9;
-  --rule: #ffffff26;
-  --serif: Georgia, "Times New Roman", serif;
+  --ink: #192134;
+  --paper: #fff;
+  --muted: #505966;
+  --blue: #1640ad;
+  --steel: #747f94;
+  --hair: #dbe0e9;
+  --rule: #c0c8d5;
+  --serif: Baskerville, Georgia, "Times New Roman", serif;
+  --mono: "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: light;
 }
 * {
   box-sizing: border-box;
@@ -24,6 +26,7 @@ body {
   font:
     15px/1.55 -apple-system,
     BlinkMacSystemFont,
+    "Helvetica Neue",
     "Segoe UI",
     Arial,
     sans-serif;
@@ -43,10 +46,9 @@ h3 {
   text-wrap: balance;
 }
 h1 {
-  font-size: clamp(42px, 5.15vw, 73px);
-  font-weight: 600;
-  letter-spacing: -0.05em;
-  margin: 12px 0;
+  font: 500 clamp(43px, 4.85vw, 68px)/1.06 var(--serif);
+  letter-spacing: -0.04em;
+  margin: 8px 0 12px;
 }
 h2 {
   font: normal clamp(30px, 3.1vw, 44px)/1.17 var(--serif);
@@ -73,7 +75,7 @@ input:focus-visible,
 select:focus-visible,
 svg:focus-visible,
 summary:focus-visible {
-  outline: 3px solid #2ca8c2;
+  outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
 button,
@@ -103,15 +105,16 @@ select option {
   color: var(--ink);
   background: white;
 }
-.ink {
-  background: var(--ink);
-  color: white;
+.opening {
+  background: var(--paper);
+  color: var(--ink);
+  border-bottom: 1px solid var(--hair);
   position: relative;
   overflow: hidden;
   padding-bottom: 38px;
 }
 .wrap {
-  max-width: 1250px;
+  max-width: 1150px;
   width: 91%;
   margin: auto;
 }
@@ -158,16 +161,19 @@ th a,
   gap: 12px;
 }
 .brand svg,
-.ink .label,
-.ink a:hover,
-.ink button:hover,
+.opening .label,
+.opening a:hover,
+.opening button:hover,
 .text-link:hover {
-  color: var(--gold);
+  color: var(--blue);
+}
+.periods button[aria-pressed="true"]:hover {
+  color: white;
 }
 nav {
   gap: clamp(15px, 2.4vw, 38px);
-  font-size: 14px;
-  color: #e1e8e7;
+  font: 500 12px/1.5 var(--mono);
+  color: var(--muted);
 }
 .mast {
   position: relative;
@@ -175,65 +181,94 @@ nav {
   align-items: center;
   justify-content: space-between;
   gap: 20px;
-  padding: 45px 0 42px;
-}
-#etch {
-  position: absolute;
-  pointer-events: none;
-  right: -17%;
-  top: -20px;
-  width: 67%;
-  height: 115%;
-  opacity: 0.52;
-  mask-image: linear-gradient(to right, transparent, black 50%, black 83%, transparent);
+  padding: 28px 0 38px;
 }
 .about,
 .level {
   position: relative;
 }
 .about p {
-  max-width: 565px;
-  color: #ccd6db;
-  font-size: clamp(16px, 1.35vw, 19px);
+  max-width: 575px;
+  color: #303a4b;
+  font-size: clamp(16px, 1.34vw, 18px);
   line-height: 1.45;
 }
 .about p b {
-  color: white;
+  color: var(--ink);
 }
 .label {
   display: block;
-  font:
-    600 11px/1.4 ui-monospace,
-    "SFMono-Regular",
-    monospace;
-  letter-spacing: 0.11em;
+  font: 500 12px/1.45 var(--mono);
+  letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: #875d24;
+  color: var(--blue);
 }
-.date:before {
+.dateline {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font: 500 12px/1.45 var(--mono);
+}
+#bhavcopy {
+  color: var(--blue);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+#bhavcopy::before {
   content: "";
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  background: var(--gold);
-  border-radius: 50%;
-  margin: 0 9px 1px 0;
+  height: 14px;
+  border-left: 1px solid var(--rule);
+  margin-right: 14px;
 }
 .level {
+  position: relative;
   display: grid;
   justify-items: end;
-  padding-right: 10px;
-  min-width: 175px;
+  min-width: 213px;
+  padding: 15px 0;
+  margin-top: 10px;
+}
+.level::before {
+  content: "";
+  position: absolute;
+  inset: -2px 121px -2px -55%;
+  background-image: radial-gradient(#b5bdd0 .72px, transparent .85px);
+  background-size: 14px 14px;
+  mask-image: linear-gradient(90deg, transparent, black 55%, transparent);
+  z-index: 0;
+}
+.level > * {
+  position: relative;
+  text-align: right;
 }
 .level strong {
-  font-size: clamp(45px, 5.5vw, 78px);
-  letter-spacing: -0.045em;
-  line-height: 1.18;
-  font-weight: 500;
+  font: 500 clamp(50px, 5.2vw, 69px)/1.13 var(--serif);
+  letter-spacing: -.03em;
 }
-#day {
-  color: #e3e8e6;
-  font-size: 14px;
+#day, .breadth {
+  color: var(--muted);
+  font: 500 12px/1.45 var(--mono);
+}
+.breadth, #marks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.breadth {
+  margin-top: 17px;
+  color: var(--blue);
+}
+#marks {
+  gap: 2.5px;
+}
+#marks i {
+  width: 4px;
+  height: 12px;
+  background: var(--blue);
+}
+#marks .rest {
+  background: #d4d9e3;
 }
 .heading {
   position: relative;
@@ -243,44 +278,43 @@ nav {
 .heading h2 {
   font-weight: 500;
   line-height: 1.3;
-  font-family: inherit;
-  font-size: 21px;
+  font-family: var(--serif);
+  font-size: 29px;
   letter-spacing: -0.025em;
 }
 .periods {
   gap: 3px;
 }
 .periods button {
-  color: #c7d3d9;
+  color: var(--muted);
   border-color: transparent;
   font-size: 13px;
-  font-weight: 550;
+  font-family: var(--mono);
+  font-weight: 500;
   min-width: 46px;
   padding: 6px 9px;
 }
 .periods button[aria-pressed="true"] {
-  background: var(--gold);
-  color: var(--ink);
+  background: var(--blue);
+  color: white;
   text-decoration: none;
 }
 .returns {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  background: #ffffff08;
-  border: 1px solid var(--rule);
-  border-radius: 6px;
+  border-block: 1px solid var(--hair);
   position: relative;
 }
 .returns > * {
   text-align: left;
   min-width: 0;
   position: relative;
-  padding: 18px 24px;
+  padding: 17px 20px;
   display: grid;
   gap: 6px;
   line-height: 1.1;
   border: none;
-  color: #dae1e3;
+  color: var(--muted);
   font-size: 14px;
 }
 .returns > * + *::before {
@@ -290,7 +324,7 @@ nav {
   top: 20%;
   height: 60%;
   width: 1px;
-  background: var(--rule);
+  background: var(--hair);
 }
 .returns strong {
   font-size: clamp(26px, 2.8vw, 40px);
@@ -298,16 +332,16 @@ nav {
   letter-spacing: -0.035em;
 }
 .returns > *:first-child {
-  color: var(--gold);
+  color: var(--blue);
 }
 .returns button:hover,
 .returns [aria-pressed="true"] {
-  background: #ffffff09;
+  background: #f7f8fa;
   text-decoration: none;
 }
 .returns [aria-pressed="true"] {
-  box-shadow: inset 0 -2px 0 #aacbd8;
-  color: #fff;
+  box-shadow: inset 0 -2px 0 var(--steel);
+  color: var(--ink);
 }
 .returns button span:after {
   content: "↘";
@@ -339,12 +373,12 @@ aside {
 }
 .legend i {
   display: block;
-  background: var(--gold);
+  background: var(--blue);
   width: 16px;
   height: 3px;
 }
 .legend span + span i {
-  background: #aacbd8;
+  background: var(--steel);
   height: 2px;
 }
 #benchmark {
@@ -353,7 +387,7 @@ aside {
 }
 #window {
   margin-left: auto;
-  color: var(--grey);
+  color: var(--muted);
 }
 #chartbox {
   position: relative;
@@ -393,8 +427,8 @@ aside .pair {
   margin-bottom: 21px;
 }
 aside a,
-.ink .text-link {
-  color: var(--gold);
+.opening .text-link {
+  color: var(--blue);
   font-size: 13px;
 }
 #sectors {
@@ -413,18 +447,18 @@ aside a,
 .stat b {
   font-weight: 500;
   text-align: right;
-  color: #fff;
+  color: var(--ink);
 }
 .track {
   height: 5px;
-  background: var(--rule);
+  background: var(--hair);
 }
 .track div {
   height: 100%;
-  background: var(--gold);
+  background: var(--blue);
 }
 .stat {
-  color: var(--grey);
+  color: var(--muted);
   font-size: 13px;
   line-height: 1.45;
   border-top: 1px solid var(--rule);
@@ -437,8 +471,8 @@ aside a,
   color: var(--muted);
   font-size: 13px;
 }
-.ink .fine {
-  color: var(--grey);
+.opening .fine {
+  color: var(--muted);
 }
 .text-link {
   padding: 0;
@@ -473,11 +507,12 @@ main .pair p {
   font-weight: 500;
   font-size: 14px;
   white-space: nowrap;
-  border-color: #9a9b92;
+  border-color: var(--rule);
+  color: var(--blue);
 }
 .outline:hover,
 .listings button:hover {
-  background: #eceae2;
+  background: #f5f7fb;
   text-decoration: none;
 }
 .listings {
@@ -563,8 +598,8 @@ th {
   font-weight: 550;
 }
 thead th {
-  background: #eaece8;
-  color: #4d595d;
+  background: #f5f7fa;
+  color: var(--muted);
   font-size: 12px;
 }
 #companies thead th {
@@ -573,7 +608,7 @@ thead th {
   z-index: 1;
 }
 tbody tr:hover {
-  background: #eeefea;
+  background: #f7f8fa;
 }
 tbody small {
   display: block;
@@ -605,11 +640,11 @@ main .fine {
 }
 .quarter tr td:nth-child(2) {
   font-weight: 650;
-  background: #a3865310;
+  background: #f7f8fa;
 }
 #expand {
   font-size: 14px;
-  color: #715324;
+  color: var(--blue);
 }
 .method {
   display: grid;
@@ -622,7 +657,7 @@ main .fine {
   max-width: 48em;
 }
 details {
-  background: #eceee8;
+  background: #f5f7fa;
   padding: 18px 22px;
   border-radius: 4px;
 }
@@ -679,7 +714,7 @@ footer {
     display: none;
   }
   .mast {
-    padding: 32px 0;
+    padding: 19px 0 29px;
   }
   .chart-row {
     display: block;
@@ -769,13 +804,7 @@ footer {
   }
   .mast {
     display: block;
-    padding: 30px 0 20px;
-  }
-  #etch {
-    width: 116%;
-    right: -60%;
-    top: -20%;
-    opacity: 0.37;
+    padding: 12px 0 27px;
   }
   h1 {
     font-size: clamp(30px, 9.2vw, 48px);
@@ -783,18 +812,51 @@ footer {
   }
   .about p {
     font-size: 15px;
-    color: #d0dade;
+    color: #303a4b;
   }
   .level {
-    display: flex;
-    align-items: center;
-    gap: 11px;
-    flex-wrap: wrap;
-    margin-top: 17px;
+    margin-top: 22px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 10px;
+    align-items: end;
     padding: 0;
   }
+  .level::before {
+    display: none;
+  }
+  .level > div:first-child {
+    justify-self: start;
+    text-align: left;
+    grid-row: 1/3;
+  }
+  .level .label {
+    font-size: 11px;
+  }
+  .breadth {
+    margin-top: 0;
+    font-size: 11px;
+    gap: 6px;
+  }
+  #marks {
+    gap: 2px;
+  }
+  #marks i {
+    height: 9px;
+    width: 2px;
+  }
+  .dateline {
+    gap: 10px;
+    font-size: 11px;
+  }
+  .dateline .label {
+    letter-spacing: 0;
+  }
+  #bhavcopy::before {
+    margin-right: 10px;
+  }
   .level strong {
-    font-size: 27px;
+    font-size: 36px;
   }
   #day,
   .label {
@@ -837,7 +899,7 @@ footer {
   .fine {
     font-size: 12px;
   }
-  .ink .fine span {
+  .opening .fine span {
     max-width: 55%;
   }
   #window {
@@ -851,7 +913,7 @@ footer {
   #sectors {
     grid-template-columns: 1fr;
   }
-  .ink {
+  .opening {
     padding-bottom: 20px;
   }
   main .pair {
@@ -936,9 +998,7 @@ footer {
   nav a:nth-child(4) {
     display: none;
   }
-  .level .label {
-    display: none;
-  }
+
   .returns > * {
     padding: 12px 9px;
   }
@@ -947,17 +1007,16 @@ footer {
   }
 }
 @media print {
-  .ink {
+  .opening {
     background: #fff;
     color: #111;
     print-color-adjust: exact;
   }
-  .ink * {
+  .opening * {
     color: #111 !important;
   }
   nav,
   button,
-  #etch,
   .filters,
   footer {
     display: none;
@@ -967,16 +1026,10 @@ footer {
 #more {
   margin-top: 16px;
   font-size: 14px;
-  color: #715324;
+  color: var(--blue);
 }
 #rows tr[hidden] {
   display: none !important;
-}
-#etch {
-  mask-image:
-    linear-gradient(to right, transparent, black 50%, black 83%, transparent),
-    linear-gradient(to bottom, transparent, black 27%, black 65%, transparent);
-  mask-composite: intersect;
 }
 #rows th {
   white-space: normal;
@@ -1060,7 +1113,7 @@ details {
   outline: none;
 }
 .scroll:focus-visible {
-  outline: 2px solid #19748a;
+  outline: 2px solid var(--blue);
   outline-offset: 3px;
 }
 #tip {
@@ -1109,7 +1162,7 @@ footer {
     padding: 14px;
   }
   .fine,
-  .ink .text-link,
+  .opening .text-link,
   aside a,
   .stat,
   .sector {
@@ -1214,11 +1267,11 @@ footer {
   .periods button {
     padding-block: 8px;
   }
-  .ink .fine {
+  .opening .fine {
     gap: 8px;
     font-size: 13px;
   }
-  .ink .fine span {
+  .opening .fine span {
     max-width: 55%;
   }
   #window {
@@ -1267,7 +1320,7 @@ footer {
   .quarter td::before {
     font-size: 12px;
   }
-  .ink .fine .text-link {
+  .opening .fine .text-link {
     font-size: 13px;
   }
   #benchmark {
@@ -1279,4 +1332,20 @@ footer {
   #companies td[data-title]:before {
     font-size: 11px;
   }
+}
+
+#sources a, #reviews a, .method a, footer a {
+  color: var(--blue);
+}
+@media (min-width: 611px) and (max-width: 900px) {
+  .level::before { display: none; }
+  .about h1 { font-size: clamp(35px, 5vw, 43px); }
+  .dateline { gap: 9px; font-size: 11px; }
+  .dateline .label { font-size: 11px; letter-spacing: 0; }
+  #bhavcopy::before { margin-right: 9px; }
+}
+@media (max-width: 385px) {
+  .dateline, .dateline .label { font-size: 10.5px; }
+  .dateline { gap: 7px; }
+  #bhavcopy::before { margin-right: 7px; }
 }

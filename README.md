@@ -1,8 +1,8 @@
 # India Ventures Index
 
-**[Open India Ventures Index](https://www.mananagarwal.in/ai-tinkering/ventures/)** · [All apps](https://www.mananagarwal.in/apps/)
+**[Open India Ventures Index](https://www.mananagarwal.in/ai-tinkering/ventures/)** · [AI Projects](https://www.mananagarwal.in/ai-tinkering/)
 
-How have India’s venture-backed companies performed since going public? Compare a basket of 20 listed stocks with three Nifty indices, see which companies entered or left it and export the underlying history. You can use the dashboard on a phone or computer without an account or installation.
+How have India’s venture-backed companies performed since going public? I built this independent index to compare 20 equally weighted stocks with three Nifty indices. [See how I pick the 20](https://www.mananagarwal.in/ai-tinkering/ventures/#method), track membership changes and export the underlying history. You can use the dashboard on a phone or computer without an account or installation.
 
 ## Start here
 
@@ -10,15 +10,15 @@ How have India’s venture-backed companies performed since going public? Compar
 2. **Find a company.** Select a recent listing or search for a name or NSE ticker such as `MEESHO`. Choose **View holdings** for the 20 current members. **Export selection** saves every matching row, including those below the first 12. Clear the filters to return to the full list.
 3. **Check the evidence.** Compare returns quarter by quarter using the Indian financial year, which starts in April. Open **Membership history and source files** to see each full review, additions, departures and original reports.
 
-The close date at the top tells you how current the Indian prices are. The hosted dashboard checks for published closes at 7 am and 7 pm IST. Exchange holidays, processing delays and unavailable files can leave the previous verified session on screen.
+The **NSE bhavcopy** link beside the date opens the final exchange report behind the Indian closing prices. The history CSV includes each session’s bhavcopy and Nifty report. The selection CSV links each company to its price source. The hosted dashboard checks for published closes at 7 am and 7 pm IST. Exchange holidays, processing delays and unavailable files can leave the previous verified session on screen.
 
 ## Read the figures
 
-- **Watchlist and index.** The 28 December 2026 snapshot follows 71 companies. It includes 68 NSE listings, 21 of which listed in 2026, and three Nasdaq stocks. At the latest review 54 companies qualified for ranking and 20 entered the index. Each member has a 5% target weight.
+- **Watchlist and index.** The 1 January 2027 snapshot follows 71 companies. It includes 68 NSE listings, 21 of which listed in 2026, and three Nasdaq stocks. At the latest review 54 companies qualified for ranking and 20 entered the index. Each member has a 5% target weight.
 - **Timing.** I rank eligible NSE names by [AMFI’s six-month average market capitalisation](https://www.amfiindia.com/otherdata/categorisation-of-stocks). A ranking applies on the first trading session more than 31 days after the half-year ends. Newly listed stocks may have a price before they have a ranking.
 - **Returns.** IVI began at 100 on 1 February 2024. Each session it moves by the mean price return of its 20 members. A level of 120 represents a 20% return from that base. The selected period can have a different start. Listing returns use the first traded closing price. A dash means data is unavailable for that comparison.
 - **Currencies.** Indian prices are in rupees and average market caps are in ₹ crore. Nasdaq stocks stay outside IVI. They use USD returns through the date on each row. US prices and returns disappear if their latest verified date falls more than five days behind India.
-- **Limitations.** The 720-session history is a reconstruction using a curated list. It has selection bias, assumes daily rebalancing and excludes dividends, fees, taxes and trading costs. Treat it as research. [TRMG’s RainGauge](https://www.therainmaker.in/rain-gauge) inspired the project. The watchlist, methodology and results are independent of TRMG, NSE and AMFI.
+- **Limitations.** I reconstructed 724 sessions using my own watchlist. Choosing companies with the benefit of hindsight can bias historical results. The calculation assumes daily rebalancing and excludes dividends, fees, taxes and trading costs. I use this index for research.
 
 Read [Sources and adjustments](scripts/SOURCES.md) for the listing calendar, review dates, ticker changes, split adjustments and source links.
 
@@ -47,12 +47,13 @@ Use the Python dependencies only when collecting new closes. The first run downl
 ```sh
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m unittest tests.test_prices
 .venv/bin/python scripts/build.py --latest --write-seed .cache/seed.json.gz
 npm test
 npm run build
 ```
 
-Use `--through 2026-12-28` instead of `--latest` to reproduce the bundled end date. Use `--offline` with complete cached inputs to check a build without network requests. Keep the cache outside the public web directory and verify the dates before publishing.
+Use `--through 2027-01-01` instead of `--latest` to reproduce the bundled end date. Use `--offline` with complete cached inputs to check a build without network requests. Keep the cache outside the public web directory and verify the dates before publishing.
 
 New listings and corporate actions require review. A changed catalogue needs a fresh history rebuild. Add each published half-year workbook to [amfi.json](scripts/amfi.json) before the February or August review. The next review requires the December 2026 file. Investigate missing records and unexplained price jumps before updating the site.
 
